@@ -1,0 +1,23 @@
+{
+  "name": "buna-code",
+  "version": "0.4.0",
+  "description": "A free, open-source app for learning Python, JavaScript, R and SQL, made for Ethiopian learners.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8765",
+    "validate": "node tools/validate.mjs"
+  },
+  "devDependencies": {
+    "sql.js": "1.13.0",
+    "webr": "0.6.1"
+  },
+  "homepage": "https://segniii.github.io/buna-code/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/segniii/buna-code.git"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

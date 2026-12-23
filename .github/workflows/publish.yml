@@ -1,0 +1,62 @@
+# Every push to main: check all lessons, then publish the app to GitHub Pages.
+# If any lesson is broken, nothing is published and the live site keeps the last good version.
+name: Check lessons and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python packages used by lessons
+        run: pip install pandas
+      - name: Install checker tools
+        run: npm ci
+      - name: Check every lesson
+        run: npm run validate
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect only the files the app needs
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest styles.css app.js i18n.js runner.js sql-format.js lessons vendor fonts icons LICENSE PRIVACY.md _site/
+          # Stamp files with this commit's id so browsers fetch the new version right away
+          sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

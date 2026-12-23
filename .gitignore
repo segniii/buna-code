@@ -1,0 +1,28 @@
+# Dependencies (installed with npm install, never committed)
+node_modules/
+
+# Secrets and private settings: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+service-account*.json
+.npmrc
+
+# Build output and logs
+_site/
+*.log
+npm-debug.log*
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp

@@ -1,0 +1,5 @@
+# Consistent line endings on Windows, Mac and Linux
+* text=auto eol=lf
+*.bat text eol=crlf
+*.wasm binary
+*.woff2 binary
