@@ -22,7 +22,7 @@ After the first download, the browser usually keeps the Python and R engines in 
 
 ## Use it
 
-**Live app: https://segniii.github.io/buna-code/**
+**Live app: https://ebascanvas.com/buna-code/** (also reachable at https://segniii.github.io/buna-code/)
 
 It works in any modern browser on a laptop, tablet or phone. On a phone, open the link and choose **Add to Home Screen** (iPhone: the Share button; Android: the ⋮ menu) to get an app icon. On touch screens, a row of code keys (Tab, brackets, quotes and more) appears above the Run button.
 
