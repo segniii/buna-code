@@ -21,15 +21,15 @@ window.TRACKS.push({
               type: 'learn',
               title: 'Dictionaries store values by name',
               text: '<p>A dictionary keeps values under <em>keys</em>, like the columns of one row in a spreadsheet.</p>',
-              code: `tract = {"id": 12, "parks": 2}
-print(tract["parks"])
-tract["pop"] = 5400
-print(tract)`
+              code: `kebele = {"id": 12, "parks": 2}
+print(kebele["parks"])
+kebele["pop"] = 5400
+print(kebele)`
             },
             {
               type: 'choice',
-              q: 'What does <code>tract["parks"]</code> give?',
-              code: 'tract = {"id": 12, "parks": 2}',
+              q: 'What does <code>kebele["parks"]</code> give?',
+              code: 'kebele = {"id": 12, "parks": 2}',
               mono: true,
               options: ['12', '2', '"parks"', 'KeyError'],
               answer: 1,
@@ -38,8 +38,8 @@ print(tract)`
             {
               type: 'fill',
               q: 'Store 5400 under the key <code>pop</code>.',
-              template: `tract = {"id": 12}
-tract[___] = 5400`,
+              template: `kebele = {"id": 12}
+kebele[___] = 5400`,
               tokens: ['"pop"', 'pop', '.pop', '(pop)'],
               answer: ['"pop"'],
               why: 'Keys here are strings, so they need quotes.'
@@ -153,8 +153,8 @@ print(modes.count("walk"))`
               title: 'Rows as dictionaries',
               text: '<p>Data often arrives as a list of dictionaries, one per row. <code>max()</code> with a <code>key</code> finds the row with the biggest value. These numbers are made up for practice.</p>',
               code: `streets = [
-    {"name": "Poplar Ave", "crashes": 14},
-    {"name": "Union Ave", "crashes": 21},
+    {"name": "Bole Road", "crashes": 14},
+    {"name": "Churchill Avenue", "crashes": 21},
 ]
 for s in streets:
     print(s["name"], s["crashes"])`
@@ -171,17 +171,17 @@ for s in streets:
               type: 'code',
               q: 'Print the name of the street with the most crashes.',
               starter: `streets = [
-    {"name": "Poplar Ave", "crashes": 14},
-    {"name": "Union Ave", "crashes": 21},
-    {"name": "Summer Ave", "crashes": 17},
+    {"name": "Bole Road", "crashes": 14},
+    {"name": "Churchill Avenue", "crashes": 21},
+    {"name": "Haile Gebrselassie Road", "crashes": 17},
 ]
 `,
-              expect: 'Union Ave',
+              expect: 'Churchill Avenue',
               hint: 'worst = max(streets, key=lambda s: s["crashes"]), then print(worst["name"])',
               solution: `streets = [
-    {"name": "Poplar Ave", "crashes": 14},
-    {"name": "Union Ave", "crashes": 21},
-    {"name": "Summer Ave", "crashes": 17},
+    {"name": "Bole Road", "crashes": 14},
+    {"name": "Churchill Avenue", "crashes": 21},
+    {"name": "Haile Gebrselassie Road", "crashes": 17},
 ]
 worst = max(streets, key=lambda s: s["crashes"])
 print(worst["name"])`
@@ -190,17 +190,17 @@ print(worst["name"])`
               type: 'code',
               q: 'Now print the total number of crashes across all streets.',
               starter: `streets = [
-    {"name": "Poplar Ave", "crashes": 14},
-    {"name": "Union Ave", "crashes": 21},
-    {"name": "Summer Ave", "crashes": 17},
+    {"name": "Bole Road", "crashes": 14},
+    {"name": "Churchill Avenue", "crashes": 21},
+    {"name": "Haile Gebrselassie Road", "crashes": 17},
 ]
 `,
               expect: '52',
               hint: 'sum(s["crashes"] for s in streets)',
               solution: `streets = [
-    {"name": "Poplar Ave", "crashes": 14},
-    {"name": "Union Ave", "crashes": 21},
-    {"name": "Summer Ave", "crashes": 17},
+    {"name": "Bole Road", "crashes": 14},
+    {"name": "Churchill Avenue", "crashes": 21},
+    {"name": "Haile Gebrselassie Road", "crashes": 17},
 ]
 print(sum(s["crashes"] for s in streets))`
             }

@@ -340,13 +340,13 @@ f(4)`,
             },
             {
               type: 'code',
-              q: 'Write <code>to_f(c)</code>, which converts Celsius to Fahrenheit (c × 9/5 + 32). Then show <code>to_f(25)</code>.',
+              q: 'Write <code>teff_cost(kg, price = 120)</code>, which returns the cost in birr of buying <code>kg</code> kilograms of teff. Then show <code>teff_cost(25)</code>. (The price is made up.)',
               starter: '',
-              hint: 'to_f <- function(c) { c * 9 / 5 + 32 }, then to_f(25)',
-              solution: `to_f <- function(c) {
-  c * 9 / 5 + 32
+              hint: 'teff_cost <- function(kg, price = 120) { kg * price }, then teff_cost(25)',
+              solution: `teff_cost <- function(kg, price = 120) {
+  kg * price
 }
-to_f(25)`
+teff_cost(25)`
             }
           ]
         },

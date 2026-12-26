@@ -51,13 +51,13 @@ print(2026)`
             },
             {
               type: 'code',
-              q: 'Print the line <code>Hello, Memphis!</code>',
+              q: 'Print the line <code>Hello, Addis Ababa!</code>',
               starter: `# Write your code below
 `,
-              expect: 'Hello, Memphis!',
+              expect: 'Hello, Addis Ababa!',
               hint: 'Use print() with the text in quotes. Capitals and punctuation must match.',
               solution: `# Write your code below
-print("Hello, Memphis!")`
+print("Hello, Addis Ababa!")`
             }
           ]
         },
@@ -151,13 +151,13 @@ print(word.upper())`,
             },
             {
               type: 'code',
-              q: 'Using the variables, print exactly <code>Memphis has 3 parks</code>.',
-              starter: `city = "Memphis"
+              q: 'Using the variables, print exactly <code>Hawassa has 3 parks</code>.',
+              starter: `city = "Hawassa"
 parks = 3
 `,
-              expect: 'Memphis has 3 parks',
+              expect: 'Hawassa has 3 parks',
               hint: 'Try print(f"{city} has {parks} parks")',
-              solution: `city = "Memphis"
+              solution: `city = "Hawassa"
 parks = 3
 print(f"{city} has {parks} parks")`
             }
@@ -242,7 +242,7 @@ else:
             {
               type: 'fill',
               q: 'Print every city in the list.',
-              template: `cities = ["Addis", "Memphis", "Nairobi"]
+              template: `cities = ["Addis", "Kigali", "Nairobi"]
 for city in ___:
     print(city)`,
               tokens: ['cities', 'city', 'range', 'print'],

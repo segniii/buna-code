@@ -61,7 +61,7 @@ console.log("Buna time");`
               type: 'learn',
               title: 'Two ways to make a variable',
               text: "<p>Use <code>let</code> for values that will change and <code>const</code> for values that won't.</p>",
-              code: `const city = "Memphis";
+              code: `const city = "Adama";
 let visits = 1;
 visits = visits + 1;
 console.log(city, visits);`
