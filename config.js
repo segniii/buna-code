@@ -6,6 +6,6 @@
 // NEVER put a secret key (sb_secret_...), the old service_role key or your database password
 // in this file or anywhere in the repo. The app refuses to start cloud save with a secret key.
 window.BUNA_CLOUD = {
-  url: '',            // e.g. 'https://abcdefghijklmnop.supabase.co'
-  publishableKey: ''  // Supabase: Project Settings -> API Keys -> Publishable key
+  url: 'https://fpxsirybrjvhzrmnovjt.supabase.co',
+  publishableKey: 'sb_publishable_Y3XcFbWeEpCjKsqzC1yhrg_5e8GGTEi'
 };
