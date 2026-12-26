@@ -1,43 +1,58 @@
 // Buna Code's Java helper. CheerpJ runs this in the browser to compile and run a learner's program.
-//   java BunaRun <source file> <result file> <class folder>
-// It compiles the source (which must contain "public class Main"), runs Main.main, and writes the
-// result file: a first line "O" (ran), "E" (compile error) or "X" (crashed), then the output.
+//
+// In the browser, the app loads this jar once as a library and calls BunaRun.run(code) for every Run.
+// The compiler stays loaded between runs, and everything happens in memory, which keeps runs fast.
+// From a terminal (used by the lesson checker): java -cp bunarun.jar BunaRun <source file> <result file>
+//
+// run() compiles the source (which must contain "public class Main"), runs Main.main, and returns
+// a first line "O" (ran), "E" (compile error) or "X" (crashed), then the output.
 // For "X", the output and the error message are separated by a \u0001 character.
 // Build: javac --release 11 -d out BunaRun.java && jar cfe bunarun.jar BunaRun -C out .
 import javax.tools.*;
 import java.io.*;
-import java.net.URL;
-import java.net.URLClassLoader;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
 public class BunaRun {
+    private static final List<String> OPTIONS = Arrays.asList(
+            "-nowarn", "-Xlint:none", "-proc:none", "-implicit:none", "-g:source,lines", "-encoding", "UTF-8");
+    private static JavaCompiler compiler;
+    private static StandardJavaFileManager standard;
+
     public static void main(String[] args) throws Exception {
         String source = new String(Files.readAllBytes(Paths.get(args[0])), StandardCharsets.UTF_8);
-        Path result = Paths.get(args[1]);
-        Path dir = Paths.get(args[2]);
-        Files.createDirectories(dir);
+        Files.write(Paths.get(args[1]), run(source).getBytes(StandardCharsets.UTF_8));
+    }
 
-        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        if (compiler == null) { write(result, "E", "The Java compiler isn't available in this browser."); return; }
-        Path file = dir.resolve("Main.java");
-        Files.write(file, source.getBytes(StandardCharsets.UTF_8));
+    /** Compiles and runs one program. Called from JavaScript through CheerpJ's library mode. */
+    public static synchronized String run(String source) {
+        try {
+            return compileAndRun(source);
+        } catch (Throwable t) {
+            return "E\nSomething went wrong inside the Java runner: " + t;
+        }
+    }
+
+    private static String compileAndRun(String source) throws Exception {
+        if (compiler == null) {
+            compiler = ToolProvider.getSystemJavaCompiler();
+            if (compiler == null) return "E\nThe Java compiler isn't available in this browser.";
+            standard = compiler.getStandardFileManager(null, Locale.ENGLISH, StandardCharsets.UTF_8);
+        }
         DiagnosticCollector<JavaFileObject> diags = new DiagnosticCollector<>();
-        try (StandardJavaFileManager fm = compiler.getStandardFileManager(diags, Locale.ENGLISH, StandardCharsets.UTF_8)) {
-            boolean ok = compiler.getTask(null, fm, diags,
-                    Arrays.asList("-d", dir.toString(), "-nowarn", "-Xlint:none", "-proc:none", "-implicit:none", "-g:source,lines", "-encoding", "UTF-8"),
-                    null, fm.getJavaFileObjects(file.toFile())).call();
-            if (!ok) {
-                StringBuilder sb = new StringBuilder();
-                for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics()) {
-                    if (d.getKind() != Diagnostic.Kind.ERROR) continue;
-                    if (sb.length() > 0) sb.append('\n');
-                    sb.append("Line ").append(d.getLineNumber()).append(": ").append(d.getMessage(Locale.ENGLISH));
-                }
-                write(result, "E", sb.length() > 0 ? sb.toString() : "Your code didn't compile.");
-                return;
+        MemoryFiles files = new MemoryFiles(standard);
+        boolean ok = compiler.getTask(null, files, diags, OPTIONS, null,
+                Collections.singletonList(new Source(source))).call();
+        if (!ok) {
+            StringBuilder sb = new StringBuilder();
+            for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics()) {
+                if (d.getKind() != Diagnostic.Kind.ERROR) continue;
+                if (sb.length() > 0) sb.append('\n');
+                sb.append("Line ").append(d.getLineNumber()).append(": ").append(d.getMessage(Locale.ENGLISH));
             }
+            return "E\n" + (sb.length() > 0 ? sb.toString() : "Your code didn't compile.");
         }
 
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
@@ -46,8 +61,8 @@ public class BunaRun {
         String error = null;
         System.setOut(capture);
         System.setErr(capture);
-        try (URLClassLoader loader = new URLClassLoader(new URL[]{dir.toUri().toURL()}, BunaRun.class.getClassLoader())) {
-            Class<?> main = loader.loadClass("Main");
+        try {
+            Class<?> main = new MemoryLoader(files.classes).loadClass("Main");
             main.getMethod("main", String[].class).invoke(null, (Object) new String[0]);
         } catch (ClassNotFoundException e) {
             error = "Your program needs a class called Main: public class Main { ... }";
@@ -67,11 +82,40 @@ public class BunaRun {
             System.setErr(oldErr);
         }
         String out = new String(buf.toByteArray(), StandardCharsets.UTF_8);
-        if (error == null) write(result, "O", out);
-        else write(result, "X", out + "\u0001" + error);
+        return error == null ? "O\n" + out : "X\n" + out + "\u0001" + error;
     }
 
-    private static void write(Path result, String kind, String body) throws IOException {
-        Files.write(result, (kind + "\n" + body).getBytes(StandardCharsets.UTF_8));
+    /** The learner's code, as an in-memory Main.java. */
+    private static final class Source extends SimpleJavaFileObject {
+        private final String code;
+        Source(String code) { super(URI.create("string:///Main.java"), Kind.SOURCE); this.code = code; }
+        @Override public CharSequence getCharContent(boolean ignoreErrors) { return code; }
+    }
+
+    /** Keeps compiled classes in memory instead of writing them to disk. */
+    private static final class MemoryFiles extends ForwardingJavaFileManager<StandardJavaFileManager> {
+        final Map<String, ByteArrayOutputStream> classes = new HashMap<>();
+        MemoryFiles(StandardJavaFileManager fm) { super(fm); }
+        @Override public JavaFileObject getJavaFileForOutput(Location location, String className, JavaFileObject.Kind kind, FileObject sibling) {
+            return new SimpleJavaFileObject(URI.create("mem:///" + className.replace('.', '/') + kind.extension), kind) {
+                @Override public OutputStream openOutputStream() {
+                    ByteArrayOutputStream b = new ByteArrayOutputStream();
+                    classes.put(className, b);
+                    return b;
+                }
+            };
+        }
+        @Override public void close() { } // keep the shared file manager open for the next run
+    }
+
+    private static final class MemoryLoader extends ClassLoader {
+        private final Map<String, ByteArrayOutputStream> classes;
+        MemoryLoader(Map<String, ByteArrayOutputStream> classes) { super(BunaRun.class.getClassLoader()); this.classes = classes; }
+        @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
+            ByteArrayOutputStream b = classes.get(name);
+            if (b == null) throw new ClassNotFoundException(name);
+            byte[] bytes = b.toByteArray();
+            return defineClass(name, bytes, 0, bytes.length);
+        }
     }
 }

@@ -203,15 +203,17 @@ onmessage = async (e) => {
   function loadScript(src) {
     return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
   }
+  // The helper jar is loaded once as a library. BunaRun.run(code) keeps the Java compiler in memory
+  // between runs, so only the very first compile is slow, and we do that one in the background.
   function makeJava() {
-    const st = { state: 'loading', busy: false, n: 0 };
+    const st = { state: 'loading', busy: false };
     W.java = st; status('java');
     st.ready = (async () => {
       try {
         await loadScript(CJ_URL);
         await window.cheerpjInit({ version: 17, status: 'none' });
-        // The Java compiler is very slow the first time it runs (it has to load and warm up).
-        // Compile a tiny program now, in the background, so the learner's first Run is quick.
+        const lib = await window.cheerpjRunLibrary(JAVA_JAR);
+        st.runner = await lib.BunaRun;
         await javaRun(st, 'public class Main { public static void main(String[] a) { System.out.println(1 + 1); } }');
         st.state = 'ready';
       } catch (e) { console.warn('CheerpJ did not load', e); st.state = 'failed'; }
@@ -228,11 +230,8 @@ onmessage = async (e) => {
   }
   async function javaRun(st, code) {
     st.busy = true;
-    const n = ++st.n, result = `/files/buna-out-${n}.txt`;
     try {
-      window.cheerpOSAddStringFile(`/str/Main-${n}.java`, code);
-      await window.cheerpjRunMain('BunaRun', JAVA_JAR, `/str/Main-${n}.java`, result, `/files/buna-classes-${n}`);
-      const text = await (await window.cjFileBlob(result)).text();
+      const text = String(await st.runner.run(code));
       const kind = text[0], body = text.slice(2);
       if (kind === 'O') return { out: body, error: null };
       if (kind === 'E') return { out: '', error: body };

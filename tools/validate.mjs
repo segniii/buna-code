@@ -40,7 +40,7 @@ async function run(lang, code, setup) {
     if (lang === 'java') { // the same helper the browser uses, run on a real JDK
       const n = ++javaRuns, src = path.join(work, `Main-${n}.src`), res = path.join(work, `res-${n}.txt`);
       fs.writeFileSync(src, code);
-      execFileSync('java', ['-cp', JAVA_JAR, 'BunaRun', src, res, path.join(work, `cls-${n}`)], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 });
+      execFileSync('java', ['-cp', JAVA_JAR, 'BunaRun', src, res], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 });
       const text = fs.readFileSync(res, 'utf8'), kind = text[0], body = text.slice(2);
       if (kind === 'O') return { out: body };
       return { error: kind === 'E' ? body : body.split('\u0001').pop() };
