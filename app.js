@@ -116,7 +116,7 @@ function sidebar(active) {
   ${langSeg()}
   <nav class="tracks">
   <button class="trk" data-go="landing"><span class="tag home">${ICON.logo}</span><span><b>${esc(S.home)}</b></span></button>
-  <div class="navlbl">${esc(S.courses)}</div>
+  <button class="navlbl linkish2" data-go="catalog">${esc(S.courses)}</button>
   ${TRACKS.map(t => {
     const f = flat(t), d = f.filter(l => P.done[l.id]).length;
     return `<button class="trk ${t.id === active ? 'on' : ''}" data-track="${t.id}"><span class="tag ${t.lang}">${TAG[t.lang]}</span><span><b>${esc(tx(t.name))}</b><small>${esc(S.lessonsOf(d, f.length))}</small></span></button>`;
@@ -150,30 +150,38 @@ function landing() {
   const started = TRACKS.find(t => t.id === P.track) || TRACKS[0];
   const resume = Object.keys(P.done).length ? nextOf(started) : null;
   app.innerHTML = `<div class="landing">
-  <header class="topbar">${brand()}<nav class="topnav"><button class="linkish" data-track="${TRACKS[0].id}">${esc(S.courses)}</button><button class="linkish" data-go="playground">${esc(S.playground)}</button>${Cloud.available ? `<button class="linkish" data-go="cloud">${esc(S.cloud)}</button>` : ''}${langSeg()}</nav></header>
+  <header class="topbar">${brand()}<nav class="topnav"><button class="linkish" data-go="catalog">${esc(S.courses)}</button><button class="linkish" data-go="playground">${esc(S.playground)}</button>${Cloud.available ? `<button class="linkish" data-go="cloud">${esc(S.cloud)}</button>` : ''}${langSeg()}</nav></header>
   <section class="hero2">
     <div class="hcopy pop"><h1>${esc(S.heroTitle)}</h1><p>${esc(S.heroSub)}</p>
       <div class="row start">${resume
         ? `<button class="btn" data-start="${resume.id}">${esc(S.cont)}: ${esc(tx(resume.title))}</button>`
-        : `<button class="btn" data-track="${TRACKS[0].id}">${esc(S.startBtn)}</button>`}<button class="ghost" data-go="playground">${esc(S.playBtn)}</button></div>
+        : `<button class="btn" data-go="catalog">${esc(S.startBtn)}</button>`}<button class="ghost" data-go="playground">${esc(S.playBtn)}</button></div>
     </div>
     <div class="hpic">${ICON.ceremony}</div>
   </section>
   <div class="tibeb" aria-hidden="true"></div>
-  <section class="band"><h2>${esc(S.coursesTitle)}</h2>
-    <div class="cgrid">${TRACKS.map(t => {
-      const f = flat(t), d = f.filter(l => P.done[l.id]).length, proj = f.find(l => l.project);
-      return `<button class="ccard" data-track="${t.id}"><span class="tag ${t.lang}">${TAG[t.lang]}</span><b>${esc(tx(t.name))}</b><span class="cdesc">${esc(tx(t.blurb))}</span>
-        <span class="cmeta">${esc(S.lessonsN(f.length))}${proj ? ` · ${esc(S.projectLabel)}: ${esc(tx(proj.title))}` : ''}</span>
-        <span class="bar"><i style="width:${Math.round(d / f.length * 100)}%"></i></span></button>`;
-    }).join('')}</div>
-  </section>
   <section class="band alt"><h2>${esc(S.howTitle)}</h2>
     <div class="how">${S.how.map((h, i) => `<div><span class="hnum c${i}">${i + 1}</span><h3>${esc(h[0])}</h3><p>${esc(h[1])}</p></div>`).join('')}</div>
   </section>
   <section class="band open"><div><h2>${esc(S.openTitle)}</h2><p>${esc(S.openText)}</p><p class="hint">${esc(S.openHow)}</p></div></section>
   <footer class="foot"><div class="tibeb" aria-hidden="true"></div><p>Buna Code · ${esc(S.footer)}</p></footer>
   </div>`;
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- all courses ---------------- */
+function catalog() {
+  view = 'catalog'; L = null;
+  const S = T();
+  app.innerHTML = `<div class="shell">${sidebar('catalog')}<main class="main">
+  <header class="hero pop"><h1>${esc(S.coursesTitle)}</h1><p>${esc(S.catalogIntro)}</p></header>
+    <div class="cgrid">${TRACKS.map(t => {
+      const f = flat(t), d = f.filter(l => P.done[l.id]).length, proj = f.find(l => l.project);
+      return `<button class="ccard" data-track="${t.id}"><span class="tag ${t.lang}">${TAG[t.lang]}</span><b>${esc(tx(t.name))}</b><span class="cdesc">${esc(tx(t.blurb))}</span>
+        <span class="cmeta">${esc(S.lessonsN(f.length))}${proj ? ` · ${esc(S.projectLabel)}: ${esc(tx(proj.title))}` : ''}</span>
+        <span class="bar"><i style="width:${Math.round(d / f.length * 100)}%"></i></span></button>`;
+    }).join('')}</div>
+  </main></div>`;
   window.scrollTo(0, 0);
 }
 
@@ -575,7 +583,7 @@ const act = {
   })
 };
 
-const rerender = () => (view === 'play' ? playground() : view === 'landing' ? landing() : view === 'cloud' ? cloudPage() : home());
+const rerender = () => (view === 'play' ? playground() : view === 'landing' ? landing() : view === 'cloud' ? cloudPage() : view === 'catalog' ? catalog() : home());
 
 app.addEventListener('pointerdown', e => { if (e.target.closest('[data-ins]')) e.preventDefault(); }); // keep the editor focused
 app.addEventListener('click', e => {
@@ -591,6 +599,7 @@ app.addEventListener('click', e => {
   else if (d.go === 'landing') landing();
   else if (d.go === 'home') home();
   else if (d.go === 'playground') playground();
+  else if (d.go === 'catalog') catalog();
   else if (d.go === 'cloud') cloudPage();
   else if (d.start) startLesson(d.start);
   else if (d.goal) { P.goal = +d.goal; save(); rerender(); }
@@ -631,7 +640,7 @@ document.addEventListener('keydown', e => {
 // Cloud save: share the progress object with the sync module. Remote changes are merged in, then shown.
 Cloud.init(() => P, merged => {
   P = Object.assign(fresh(), merged); save(false); applyLang();
-  if (view === 'landing' || view === 'course' || view === 'play' || view === 'cloud') rerender();
+  if (['landing', 'course', 'play', 'cloud', 'catalog'].includes(view)) rerender();
 });
 landing();
 })();

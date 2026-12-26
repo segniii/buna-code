@@ -274,3 +274,6 @@ h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0;text-wrap:balance;lett
 .cactions{margin-top:4px}
 .cprivacy{margin-top:24px;max-width:70ch}
 .finish .linkbtn{align-self:center}
+
+.navlbl.linkish2{background:none;border:0;text-align:left;padding:4px 8px;border-radius:8px;cursor:pointer}
+.navlbl.linkish2:hover{color:var(--ink);background:var(--bg)}
