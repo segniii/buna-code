@@ -9,7 +9,7 @@
     "validate": "node tools/validate.mjs"
   },
   "devDependencies": {
-    "sql.js": "1.13.0",
+    "sql.js": "1.17.0",
     "webr": "0.6.1",
     "jsdom": "24.1.3"
   },
