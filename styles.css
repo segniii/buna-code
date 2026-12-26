@@ -249,3 +249,28 @@ h1,h2,h3{font-family:var(--head);line-height:1.1;margin:0;text-wrap:balance;lett
   .hcopy .row .btn,.hcopy .row .ghost{flex:1 1 100%}
 }
 @media (max-width:600px) and (hover:none) and (pointer:coarse){ .ed{font-size:16px} }
+
+.pill.inprog{background:color-mix(in srgb,var(--yellow) 45%,transparent);color:var(--ink)}
+
+/* ---------- cloud save ---------- */
+.cgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.ccard2{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:12px;align-content:start;margin-bottom:16px}
+.ccard2 h2{font-size:20px}.ccard2 p{margin:0}
+.ccard2 .btn{justify-self:start}
+.restore{display:grid;gap:10px}.restore label{font:700 20px var(--head)}
+.codein{font:600 16px var(--mono);letter-spacing:.02em;padding:10px 12px;min-width:min(100%,300px);border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:46px;flex:1 1 260px;text-transform:uppercase}
+.codein:focus-visible{border-color:var(--green);outline-offset:1px}
+.codebox2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:2px dashed var(--green);border-radius:14px;padding:14px 16px}
+.savecode{font:700 clamp(18px,3.2vw,26px) var(--mono);letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
+.warn{font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--yellow) 30%,transparent);border-radius:10px;padding:10px 12px}
+.cstatus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.dot.saved,.dot.idle{background:var(--green)}.dot.saving{background:var(--yellow)}.dot.offline,.dot.error{background:var(--red)}
+.cmsg{margin:0 0 14px;font-weight:600;border-radius:10px}
+.cmsg:empty{display:none}
+.cmsg.good{background:var(--goodbg);color:var(--good);padding:10px 14px}
+.cmsg.bad{background:var(--badbg);color:var(--bad);padding:10px 14px}
+.ghost.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.cactions{margin-top:4px}
+.cprivacy{margin-top:24px;max-width:70ch}
+.finish .linkbtn{align-self:center}

@@ -37,6 +37,11 @@ You need Python 3. On Windows, install it from python.org and tick **Add Python 
 
 Open the app through one of these options, not by double-clicking `index.html`: browsers block the code runners on plain files.
 
+## Saving progress
+
+- **Automatic, on each device:** finished lessons, lessons in progress (learners can leave and pick up where they stopped), XP, streak, settings and code are saved in the browser.
+- **Cloud save (optional, no personal data):** learners can turn on cloud save to get a private save code, then enter it on another device to continue there. Progress from both devices is combined. Set-up steps for the project owner are in [supabase/SETUP.md](supabase/SETUP.md). Until it's set up, the Cloud save screen stays hidden.
+
 ## How updates reach learners
 
 Every change pushed to the `main` branch publishes itself:
@@ -68,6 +73,8 @@ You can follow each run under the repository's **Actions** tab.
 | `app.js` | Screens, lesson player, progress, playground |
 | `runner.js` | Runs learner code safely and stops code that runs too long |
 | `sql-format.js` | Formats SQL results as text tables |
+| `cloud.js`, `config.js` | Optional cloud save, and its two public settings |
+| `supabase/` | Database set-up for cloud save (`schema.sql`) and a step-by-step guide |
 | `fonts/` | Bundled fonts (no calls to outside font services) |
 | `icons/`, `manifest.webmanifest` | App icon and "Add to Home Screen" settings |
 | `.github/workflows/publish.yml` | Checks lessons and publishes the site on every push |

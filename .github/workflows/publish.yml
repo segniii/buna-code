@@ -51,7 +51,7 @@ jobs:
       - name: Collect only the files the app needs
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest styles.css app.js i18n.js runner.js sql-format.js lessons vendor fonts icons LICENSE PRIVACY.md _site/
+          cp -r index.html manifest.webmanifest styles.css app.js i18n.js runner.js sql-format.js config.js cloud.js lessons vendor fonts icons LICENSE PRIVACY.md _site/
           # Stamp files with this commit's id so browsers fetch the new version right away
           sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" _site/index.html
       - uses: actions/configure-pages@v5

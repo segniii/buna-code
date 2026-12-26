@@ -26,6 +26,7 @@ const ICON = {
   logo: `<svg viewBox="0 0 48 48" aria-hidden="true">${sini(0, 0, 1)}<path d="M18 11c-2-2.5 2-4 0-7M24 11c-2-2.5 2-4 0-7M30 11c-2-2.5 2-4 0-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/></svg>`,
   bean: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7" ry="9.5" transform="rotate(30 12 12)" fill="#6b3b24"/><path d="M8.5 18.5c3-3.5 0-8.5 7-13" stroke="#d9a07a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
   bolt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 14h7l-1.5 8L19 10h-7z" fill="#e0b400"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z" fill="#e8f4ec" stroke="#078930" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 13.5l2 2 3.5-4" fill="none" stroke="#078930" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z" fill="#FCDD09" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   big: `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="110" rx="46" ry="6" fill="var(--line)"/>${sini(12, 10, 2)}<path d="M44 26c-5-6 5-9 0-17M60 24c-5-6 5-9 0-17M76 26c-5-6 5-9 0-17" fill="none" stroke="var(--muted)" stroke-width="4" stroke-linecap="round"/></svg>`,
   // Coffee ceremony: a clay jebena, three sini cups on a tray, and fresh grass.
@@ -58,9 +59,14 @@ const SAMPLES = {
 };
 
 /* ---------------- progress ---------------- */
-const fresh = () => ({ done: {}, xp: 0, streak: 0, lastDay: null, goal: 30, todayXp: 0, todayDate: today(), track: TRACKS[0].id, play: {}, playLang: 'python', ui: 'en' });
+// drafts: lessons in progress, so learners can leave and come back. code: learners' passing code, per lesson.
+const fresh = () => ({ done: {}, xp: 0, streak: 0, lastDay: null, goal: 30, todayXp: 0, todayDate: today(), track: TRACKS[0].id, play: {}, playLang: 'python', ui: 'en', drafts: {}, code: {}, updatedAt: 0 });
 function load() { try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && p.done) return Object.assign(fresh(), p); } catch (e) {} return fresh(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
+function save(touch = true) {
+  if (touch) P.updatedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {}
+  if (touch && window.Cloud) Cloud.queue(); // copy to the cloud too, if the learner turned cloud save on
+}
 function rollDay() { const t = today(); if (P.todayDate !== t) { P.todayDate = t; P.todayXp = 0; } if (P.lastDay && dayDiff(P.lastDay, t) > 1) P.streak = 0; }
 function addXp(n) {
   rollDay(); const t = today();
@@ -68,7 +74,7 @@ function addXp(n) {
   if (P.lastDay !== t) { P.streak = P.lastDay && dayDiff(P.lastDay, t) === 1 ? P.streak + 1 : 1; P.lastDay = t; }
   save();
 }
-let P = load(); rollDay(); save();
+let P = load(); rollDay(); save(false);
 
 /* ---------------- language ---------------- */
 const T = () => STRINGS[P.ui] || STRINGS.en;
@@ -115,7 +121,8 @@ function sidebar(active) {
     const f = flat(t), d = f.filter(l => P.done[l.id]).length;
     return `<button class="trk ${t.id === active ? 'on' : ''}" data-track="${t.id}"><span class="tag ${t.lang}">${TAG[t.lang]}</span><span><b>${esc(tx(t.name))}</b><small>${esc(S.lessonsOf(d, f.length))}</small></span></button>`;
   }).join('')}
-  <button class="trk ${active === 'play' ? 'on' : ''}" data-go="playground"><span class="tag play">&gt;_</span><span><b>${esc(S.playground)}</b><small>${esc(S.runAny)}</small></span></button></nav>
+  <button class="trk ${active === 'play' ? 'on' : ''}" data-go="playground"><span class="tag play">&gt;_</span><span><b>${esc(S.playground)}</b><small>${esc(S.runAny)}</small></span></button>
+  ${Cloud.available ? `<button class="trk ${active === 'cloud' ? 'on' : ''}" data-go="cloud"><span class="tag home">${ICON.cloud}</span><span><b>${esc(S.cloud)}</b><small class="cloudstat">${esc(cloudLine())}</small></span></button>` : ''}</nav>
   <div class="stats">
     <div class="st">${ICON.bean}<div><b>${P.streak}</b> <span>${esc(S.streak)}</span></div></div>
     <div class="st">${ICON.bolt}<div><b>${P.xp}</b> <span>${esc(S.totalXp)}</span></div></div>
@@ -143,7 +150,7 @@ function landing() {
   const started = TRACKS.find(t => t.id === P.track) || TRACKS[0];
   const resume = Object.keys(P.done).length ? nextOf(started) : null;
   app.innerHTML = `<div class="landing">
-  <header class="topbar">${brand()}<nav class="topnav"><button class="linkish" data-track="${TRACKS[0].id}">${esc(S.courses)}</button><button class="linkish" data-go="playground">${esc(S.playground)}</button>${langSeg()}</nav></header>
+  <header class="topbar">${brand()}<nav class="topnav"><button class="linkish" data-track="${TRACKS[0].id}">${esc(S.courses)}</button><button class="linkish" data-go="playground">${esc(S.playground)}</button>${Cloud.available ? `<button class="linkish" data-go="cloud">${esc(S.cloud)}</button>` : ''}${langSeg()}</nav></header>
   <section class="hero2">
     <div class="hcopy pop"><h1>${esc(S.heroTitle)}</h1><p>${esc(S.heroSub)}</p>
       <div class="row start">${resume
@@ -185,8 +192,9 @@ function home() {
    ${t.units.map((u, ui) => `<section class="unit"><h2>${esc(tx(u.title))} <small>${esc(S.unit(ui + 1))}</small></h2><ol class="menu">${u.lessons.map(l => {
      const idx = i++, st = P.done[l.id] ? 'done' : idx === next ? 'cur' : 'lock';
      const nCode = l.steps.filter(s => s.type === 'code').length;
+     const draft = st !== 'lock' && !!(P.drafts || {})[l.id];
      const num = st === 'done' ? '✓' : l.project ? ICON.flag : idx + 1;
-     return `<li class="${st}${l.project ? ' proj' : ''}"><button class="item" data-start="${l.id}" ${st === 'lock' ? 'disabled' : ''}><span class="num">${num}</span><span>${l.project ? `<em class="plabel">${esc(S.projectLabel)}</em>` : ''}<b>${esc(tx(l.title))}</b><small>${esc(S.steps(l.steps.length, nCode))}</small></span><span class="pill">${esc(st === 'done' ? S.done : st === 'cur' ? S.upNext : S.locked)}</span></button></li>`;
+     return `<li class="${st}${l.project ? ' proj' : ''}"><button class="item" data-start="${l.id}" ${st === 'lock' ? 'disabled' : ''}><span class="num">${num}</span><span>${l.project ? `<em class="plabel">${esc(S.projectLabel)}</em>` : ''}<b>${esc(tx(l.title))}</b><small>${esc(S.steps(l.steps.length, nCode))}</small></span><span class="pill${draft ? ' inprog' : ''}">${esc(draft ? S.inProgress : st === 'done' ? S.done : st === 'cur' ? S.upNext : S.locked)}</span></button></li>`;
    }).join('')}</ol></section>`).join('')}
   </main></div>`;
   window.scrollTo(0, 0);
@@ -221,11 +229,39 @@ function startLesson(id) {
   const tr = trackOf(id); if (!tr) return home();
   const lesson = flat(tr).find(l => l.id === id);
   if (tr.lang !== 'javascript') Runner.warm(tr.lang);
-  L = { lesson, tr, queue: lesson.steps.map((_, i) => i), pos: 0, done: 0, total: lesson.steps.length, mistakes: 0, hist: [], view: null, codeBy: {} };
-  L.st = newState(0);
+  const d = (P.drafts || {})[id];
+  if (d && draftFits(d, lesson)) {
+    L = { lesson, tr, queue: d.queue, pos: d.pos, done: d.done, total: lesson.steps.length, mistakes: d.mistakes, hist: d.hist, view: null, codeBy: d.codeBy || {}, st: d.st };
+  } else {
+    L = { lesson, tr, queue: lesson.steps.map((_, i) => i), pos: 0, done: 0, total: lesson.steps.length, mistakes: 0, hist: [], view: null, codeBy: {} };
+    L.st = newState(0);
+  }
   view = 'lesson';
   renderStep();
 }
+
+// A saved draft is only reused if it still matches the lesson (lessons can change between versions).
+function draftFits(d, lesson) {
+  try {
+    const n = lesson.steps.length, ok = i => Number.isInteger(i) && i >= 0 && i < n;
+    if (d.n !== n || !Array.isArray(d.queue) || !d.queue.every(ok) || !(d.pos >= 0 && d.pos < d.queue.length)) return false;
+    if (!Array.isArray(d.hist) || !d.hist.every(h => ok(h.i) && h.st)) return false;
+    const s = lesson.steps[d.queue[d.pos]], st = d.st;
+    if (!st || !st.phase) return false;
+    if (s.type === 'fill') return Array.isArray(st.tokens) && Array.isArray(st.fill) && st.tokens.length === s.tokens.length;
+    if (s.type === 'order') return Array.isArray(st.lines) && st.lines.length === s.lines.length && Array.isArray(st.order);
+    if (s.type === 'code') return typeof st.code === 'string';
+    return true;
+  } catch (e) { return false; }
+}
+function saveDraft() {
+  if (!L || view !== 'lesson') return;
+  P.drafts = P.drafts || {};
+  P.drafts[L.lesson.id] = { t: Date.now(), n: L.total, queue: L.queue, pos: L.pos, done: L.done, mistakes: L.mistakes, hist: L.hist, st: L.st, codeBy: L.codeBy };
+  save();
+}
+let draftTimer = null;
+const saveDraftSoon = () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 800); };
 
 function renderStep() {
   const S = T(), { i, review } = shown(), s = stepAt(i);
@@ -240,6 +276,7 @@ function renderStep() {
     const ta = $('.ed'); wireEditor(ta, langOf(s));
     if (!review && L.st.phase === 'answer') { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
+  if (!review) saveDraft();
 }
 
 function drawStage() {
@@ -376,12 +413,16 @@ async function check() {
   }
   const bar = $('.ltop .bar i'); if (bar) bar.style.width = (L.done / L.total * 100) + '%';
   const bb = $('[data-act="back"]'); if (bb) bb.disabled = !L.hist.length;
+  saveDraft();
 }
 
 function finish() {
   const S = T(), id = L.lesson.id, first = !P.done[id], proj = !!L.lesson.project;
   const xp = first ? (proj ? 30 : 10) + (L.mistakes === 0 ? 5 : 0) : 3;
-  P.done[id] = true; addXp(xp);
+  P.done[id] = true;
+  if (Object.keys(L.codeBy).length) { P.code = P.code || {}; P.code[id] = Object.assign({}, L.codeBy); }
+  if (P.drafts) delete P.drafts[id];
+  addXp(xp);
   const nx = nextOf(L.tr);
   const acc = Math.round(L.total / (L.total + L.mistakes) * 100);
   const courseDone = proj && !nx;
@@ -390,14 +431,16 @@ function finish() {
    <h1>${esc(courseDone ? S.courseComplete : L.mistakes === 0 ? S.flawless : S.complete)}</h1>
    <p class="sub">${esc(courseDone ? S.finishedCourse(tx(L.tr.name)) : tx(L.lesson.title))}</p>
    <div class="cards"><div><b>+${xp}</b><span>${esc(S.xpEarned)}</span></div><div><b>${acc}%</b><span>${esc(S.accuracy)}</span></div><div><b>${P.streak}</b><span>${esc(S.streak)}</span></div></div>
-   <div class="row">${nx ? `<button class="btn" data-start="${nx.id}">${esc(S.next)}: ${esc(tx(nx.title))}</button>` : courseDone ? `<button class="btn" data-go="landing">${esc(S.otherCourse)}</button>` : ''}<button class="ghost" data-go="home">${esc(S.back)}</button></div></div>`;
+   <div class="row">${nx ? `<button class="btn" data-start="${nx.id}">${esc(S.next)}: ${esc(tx(nx.title))}</button>` : courseDone ? `<button class="btn" data-go="landing">${esc(S.otherCourse)}</button>` : ''}<button class="ghost" data-go="home">${esc(S.back)}</button></div>
+   ${Cloud.available && !Cloud.code() ? `<button class="linkbtn" data-go="cloud">${esc(S.cloudNudge)}</button>` : ''}</div>`;
   L = null;
   const b = $('.finish .row button'); if (b) b.focus();
 }
 
-function quit() {
-  if (!L || L.done === 0) return home();
-  confirmBox(T().leaveQ, T().leave, home);
+function quit() { // the lesson is saved as a draft, so learners can leave any time and continue later
+  clearTimeout(draftTimer);
+  if (L) saveDraft();
+  home();
 }
 
 /* ---------------- running code ---------------- */
@@ -425,7 +468,7 @@ function wireEditor(ta, lang) {
       ins('\n' + ind);
     }
   });
-  ta.addEventListener('input', () => { if (L && L.view == null && L.st) L.st.code = ta.value; });
+  ta.addEventListener('input', () => { if (L && L.view == null && L.st) { L.st.code = ta.value; saveDraftSoon(); } });
 }
 
 /* ---------------- playground ---------------- */
@@ -446,6 +489,58 @@ function playground() {
 function savePlay() { const ta = $('.ed'); if (view === 'play' && ta) { P.play = P.play || {}; P.play[P.playLang] = ta.value; save(); } }
 const playSetup = () => P.playLang === 'sql' && SQL_TRACK ? SQL_TRACK.setup : '';
 
+/* ---------------- cloud save ---------------- */
+let cloudMsg = null, cloudShowRestore = false;
+function cloudLine() {
+  const S = T(), st = Cloud.state();
+  if (!Cloud.code()) return S.cloudOff;
+  if (st === 'saving') return S.cloudSaving;
+  if (st === 'offline') return S.cloudOffline;
+  if (st === 'error') return S.cloudError;
+  const t = Cloud.lastSaved();
+  return t ? S.cloudSavedAt(t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : S.cloudOnShort;
+}
+function cloudErr(e) {
+  const S = T();
+  if (e && e.kind === 'format') return S.cloudErrFormat;
+  if (e && e.kind === 'notfound') return S.cloudErrNotFound;
+  if (e && !e.status) return S.cloudErrNetwork;
+  return S.cloudErrServer;
+}
+function cloudBusy(on) { document.querySelectorAll('.cloudpage button').forEach(b => { b.disabled = on; }); }
+function cloudMsgShow() {
+  const el = $('#cloudmsg'); if (!el || !cloudMsg) return;
+  el.className = 'cmsg ' + (cloudMsg.err ? 'bad' : 'good'); el.textContent = cloudMsg.err || cloudMsg.ok;
+}
+function cloudPage() {
+  view = 'cloud'; L = null;
+  const S = T(), code = Cloud.code();
+  const restoreForm = `<form class="restore" data-form="restore"><label for="cloudcode">${esc(S.cloudHave)}</label>
+    <div class="row start"><input id="cloudcode" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN-PQRS-TUVW" maxlength="29"><button class="btn" type="submit">${esc(S.cloudRestore)}</button></div></form>`;
+  app.innerHTML = `<div class="shell">${sidebar('cloud')}<main class="main cloudpage">
+   <header class="hero pop"><h1>${esc(S.cloud)}</h1><p>${esc(S.cloudIntro)}</p></header>
+   <p id="cloudmsg" class="cmsg" role="status" aria-live="polite"></p>
+   ${code ? `
+   <section class="ccard2">
+     <div class="cstatus"><span class="dot ${Cloud.state()}"></span><span class="cloudstat">${esc(cloudLine())}</span><button class="linkbtn" data-act="cloudSaveNow">${esc(S.cloudSaveNow)}</button></div>
+     <h2>${esc(S.cloudYourCode)}</h2>
+     <div class="codebox2"><span class="savecode">${esc(code)}</span><button class="ghost" data-act="cloudCopy">${esc(S.cloudCopy)}</button></div>
+     <p class="warn">${esc(S.cloudWarn)}</p>
+   </section>
+   ${cloudShowRestore ? `<section class="ccard2">${restoreForm}<p class="hint">${esc(S.cloudSwitchNote)}</p></section>` : ''}
+   <div class="row start cactions">${cloudShowRestore ? '' : `<button class="ghost" data-act="cloudOther">${esc(S.cloudOther)}</button>`}<button class="ghost" data-act="cloudForget">${esc(S.cloudForget)}</button><button class="ghost danger" data-act="cloudErase">${esc(S.cloudErase)}</button></div>`
+   : `
+   <div class="cgrid2">
+     <section class="ccard2"><h2>${esc(S.cloudNew)}</h2><p>${esc(S.cloudNewText)}</p><button class="btn" data-act="cloudOn">${esc(S.cloudTurnOn)}</button></section>
+     <section class="ccard2">${restoreForm}<p class="hint">${esc(S.cloudHaveText)}</p></section>
+   </div>`}
+   <p class="hint cprivacy">${esc(S.cloudPrivacy)}</p>
+  </main></div>`;
+  cloudMsgShow();
+}
+Cloud.onChange(() => { document.querySelectorAll('.cloudstat').forEach(el => { el.textContent = cloudLine(); }); const d = $('.cstatus .dot'); if (d) d.className = 'dot ' + Cloud.state(); });
+app.addEventListener('submit', e => { if (e.target.closest('[data-form="restore"]')) { e.preventDefault(); act.cloudRestore(); } });
+
 /* ---------------- events ---------------- */
 const act = {
   primary, quit, back, forward,
@@ -454,10 +549,33 @@ const act = {
   solution: () => { const ta = $('.ed'); ta.value = stepAt(curIdx()).solution; L.st.code = ta.value; ta.focus(); },
   playrun: () => { savePlay(); runCode(P.playLang, $('.ed').value, playSetup()); },
   sample: () => { $('.ed').value = SAMPLES[P.playLang]; savePlay(); },
-  reset: () => confirmBox(T().resetQ, T().reset, () => { const ui = P.ui; P = fresh(); P.ui = ui; save(); home(); })
+  reset: () => confirmBox(T().resetQ, T().reset, () => { const ui = P.ui; P = fresh(); P.ui = ui; save(); home(); }),
+  cloudOn: async () => {
+    cloudBusy(true);
+    try { await Cloud.enable(); cloudMsg = { ok: T().cloudOnDone }; } catch (e) { cloudMsg = { err: cloudErr(e) }; }
+    cloudPage();
+  },
+  cloudRestore: async () => {
+    const v = ($('#cloudcode') || {}).value;
+    cloudBusy(true);
+    try { await Cloud.restore(v); cloudMsg = { ok: T().cloudRestored }; } catch (e) { cloudMsg = { err: cloudErr(e) }; }
+    cloudPage();
+  },
+  cloudCopy: async () => {
+    try { await navigator.clipboard.writeText(Cloud.code()); cloudMsg = { ok: T().cloudCopied }; }
+    catch (e) { const el = $('.savecode'); if (el) { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } cloudMsg = { ok: T().cloudSelect }; }
+    cloudMsgShow();
+  },
+  cloudSaveNow: () => { Cloud.push(); },
+  cloudOther: () => { cloudShowRestore = true; cloudPage(); },
+  cloudForget: () => confirmBox(T().cloudForgetQ, T().cloudForget, () => { Cloud.forget(); cloudMsg = null; cloudPage(); }),
+  cloudErase: () => confirmBox(T().cloudEraseQ, T().cloudErase, async () => {
+    try { await Cloud.erase(); cloudMsg = { ok: T().cloudErased }; } catch (e) { cloudMsg = { err: cloudErr(e) }; }
+    cloudPage();
+  })
 };
 
-const rerender = () => (view === 'play' ? playground() : view === 'landing' ? landing() : home());
+const rerender = () => (view === 'play' ? playground() : view === 'landing' ? landing() : view === 'cloud' ? cloudPage() : home());
 
 app.addEventListener('pointerdown', e => { if (e.target.closest('[data-ins]')) e.preventDefault(); }); // keep the editor focused
 app.addEventListener('click', e => {
@@ -473,6 +591,7 @@ app.addEventListener('click', e => {
   else if (d.go === 'landing') landing();
   else if (d.go === 'home') home();
   else if (d.go === 'playground') playground();
+  else if (d.go === 'cloud') cloudPage();
   else if (d.start) startLesson(d.start);
   else if (d.goal) { P.goal = +d.goal; save(); rerender(); }
   else if (d.plang) { savePlay(); P.playLang = d.plang; save(); playground(); }
@@ -485,7 +604,7 @@ app.addEventListener('click', e => {
     else if ('bank' in d) { const t = +d.bank; if (st.order.includes(t)) return; st.order.push(t); }
     else if ('built' in d) st.order.splice(+d.built, 1);
     else return;
-    drawStage(); refreshPrimary();
+    drawStage(); refreshPrimary(); saveDraftSoon();
   }
 });
 
@@ -509,5 +628,10 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// Cloud save: share the progress object with the sync module. Remote changes are merged in, then shown.
+Cloud.init(() => P, merged => {
+  P = Object.assign(fresh(), merged); save(false); applyLang();
+  if (view === 'landing' || view === 'course' || view === 'play' || view === 'cloud') rerender();
+});
 landing();
 })();

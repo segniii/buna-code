@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
   Security policy: the page may only load code from this site and the two pinned engine hosts
-  (Pyodide and webR on cdn.jsdelivr.net, webR's backup host). 'unsafe-eval' is required because
+  (Pyodide and webR on cdn.jsdelivr.net, webR's backup host), plus Supabase for optional cloud save. 'unsafe-eval' is required because
   learners' JavaScript runs through new Function() inside a sandboxed worker, and WebAssembly
   engines need 'wasm-unsafe-eval'. If you move the engines elsewhere, update this list too.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://webr.r-wasm.org; worker-src 'self' blob: https://cdn.jsdelivr.net https://webr.r-wasm.org; connect-src 'self' https://cdn.jsdelivr.net https://webr.r-wasm.org https://repo.r-wasm.org; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://webr.r-wasm.org; worker-src 'self' blob: https://cdn.jsdelivr.net https://webr.r-wasm.org; connect-src 'self' https://cdn.jsdelivr.net https://webr.r-wasm.org https://repo.r-wasm.org https://*.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Buna Code: a free, open-source app for learning Python, JavaScript, R and SQL, made for Ethiopian learners.">
 <title>Buna Code</title>
@@ -34,6 +34,8 @@
 <script src="lessons/sql-for-data.js?v=dev"></script>
 <script src="sql-format.js?v=dev"></script>
 <script src="runner.js?v=dev"></script>
+<script src="config.js?v=dev"></script>
+<script src="cloud.js?v=dev"></script>
 <script src="app.js?v=dev"></script>
 </body>
 </html>
