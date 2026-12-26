@@ -95,6 +95,7 @@ let view = 'landing', L = null, busy = false;
 function rstat(lang) {
   if (WEB[lang]) return '';
   const s = Runner.state(lang);
+  if (lang === 'java' && s === 'loading') return T().javaLoading;
   return lang === 'javascript' || s === 'idle' ? '' : T().eng[s](LANG[lang]);
 }
 Runner.onStatus = lang => document.querySelectorAll(`.rstat[data-lang="${lang}"]`).forEach(el => { el.textContent = rstat(lang); });
@@ -198,6 +199,7 @@ function home() {
   view = 'course'; L = null;
   const S = T(), t = TRACKS.find(x => x.id === P.track) || TRACKS[0];
   const f = flat(t), d = f.filter(l => P.done[l.id]).length, next = f.findIndex(l => !P.done[l.id]);
+  if (t.lang === 'java') Runner.warm('java'); // start getting Java ready while the learner picks a lesson
   let i = 0;
   app.innerHTML = `<div class="shell">${sidebar(t.id)}<main class="main">
    <header class="hero pop"><h1>${esc(tx(t.name))}</h1><p>${esc(tx(t.blurb))}</p>
@@ -518,7 +520,7 @@ async function runCode(lang, code, setup) {
   if (WEB[lang]) return showPreview(code);
   const S = T(), out = $('#out'); if (!out) return { out: '', error: null };
   out.className = 'out';
-  out.textContent = lang !== 'javascript' && Runner.state(lang) !== 'ready' ? S.starting(LANG[lang]) : S.running;
+  out.textContent = lang !== 'javascript' && Runner.state(lang) !== 'ready' ? (lang === 'java' ? S.javaStarting : S.starting(LANG[lang])) : S.running;
   const r = await Runner.run(lang, code, setup);
   const o = $('#out');
   if (o) { o.textContent = [r.out, r.error].filter(Boolean).join('\n') || S.noOutput; o.classList.toggle('err', !!r.error); }

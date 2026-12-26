@@ -26,7 +26,7 @@ public class BunaRun {
         DiagnosticCollector<JavaFileObject> diags = new DiagnosticCollector<>();
         try (StandardJavaFileManager fm = compiler.getStandardFileManager(diags, Locale.ENGLISH, StandardCharsets.UTF_8)) {
             boolean ok = compiler.getTask(null, fm, diags,
-                    Arrays.asList("-d", dir.toString(), "-nowarn", "-encoding", "UTF-8"),
+                    Arrays.asList("-d", dir.toString(), "-nowarn", "-Xlint:none", "-proc:none", "-implicit:none", "-g:source,lines", "-encoding", "UTF-8"),
                     null, fm.getJavaFileObjects(file.toFile())).call();
             if (!ok) {
                 StringBuilder sb = new StringBuilder();

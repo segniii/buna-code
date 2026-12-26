@@ -210,6 +210,9 @@ onmessage = async (e) => {
       try {
         await loadScript(CJ_URL);
         await window.cheerpjInit({ version: 17, status: 'none' });
+        // The Java compiler is very slow the first time it runs (it has to load and warm up).
+        // Compile a tiny program now, in the background, so the learner's first Run is quick.
+        await javaRun(st, 'public class Main { public static void main(String[] a) { System.out.println(1 + 1); } }');
         st.state = 'ready';
       } catch (e) { console.warn('CheerpJ did not load', e); st.state = 'failed'; }
       status('java');
@@ -221,6 +224,9 @@ onmessage = async (e) => {
     await st.ready;
     if (st.state === 'failed') { delete W.java; return { out: '', error: FAIL.java }; }
     if (st.busy) return { out: '', error: 'Still running the previous code…' };
+    return javaRun(st, code);
+  }
+  async function javaRun(st, code) {
     st.busy = true;
     const n = ++st.n, result = `/files/buna-out-${n}.txt`;
     try {
