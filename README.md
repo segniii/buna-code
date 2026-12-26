@@ -108,7 +108,7 @@ JavaScript and SQL already work offline. For Python and R, you can host the engi
 
 ## Privacy, security and licenses
 
-- [PRIVACY.md](PRIVACY.md): no accounts, no tracking. Progress stays in the learner's own browser.
+- [PRIVACY.md](PRIVACY.md): no accounts or cookies, and only anonymous visit counts. Progress stays in the learner's own browser unless they turn on cloud save.
 - [SECURITY.md](SECURITY.md): how to report a problem privately, and how the app is protected.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the open-source software and fonts the app uses.
 

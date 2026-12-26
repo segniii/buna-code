@@ -154,7 +154,7 @@ function confirmBox(msg, okLabel, onOk) {
 
 /* ---------------- home page ---------------- */
 function landing() {
-  view = 'landing'; L = null;
+  view = 'landing'; L = null; Stats.view('home');
   const S = T();
   const started = TRACKS.find(t => t.id === P.track) || TRACKS[0];
   const resume = Object.keys(P.done).length ? nextOf(started) : null;
@@ -180,7 +180,7 @@ function landing() {
 
 /* ---------------- all courses ---------------- */
 function catalog() {
-  view = 'catalog'; L = null;
+  view = 'catalog'; L = null; Stats.view('courses');
   const S = T();
   app.innerHTML = `<div class="shell">${sidebar('catalog')}<main class="main">
   <header class="hero pop"><h1>${esc(S.coursesTitle)}</h1><p>${esc(S.catalogIntro)}</p></header>
@@ -200,6 +200,7 @@ function home() {
   const S = T(), t = TRACKS.find(x => x.id === P.track) || TRACKS[0];
   const f = flat(t), d = f.filter(l => P.done[l.id]).length, next = f.findIndex(l => !P.done[l.id]);
   if (t.lang === 'java') Runner.warm('java'); // start getting Java ready while the learner picks a lesson
+  Stats.view('course/' + t.id);
   let i = 0;
   app.innerHTML = `<div class="shell">${sidebar(t.id)}<main class="main">
    <header class="hero pop"><h1>${esc(tx(t.name))}</h1><p>${esc(tx(t.blurb))}</p>
@@ -255,6 +256,8 @@ function startLesson(id) {
     L.st = newState(0);
   }
   view = 'lesson';
+  Stats.view('lesson/' + id);
+  Stats.event(d && draftFits(d, lesson) ? 'lesson-resume/' + id : 'lesson-start/' + id);
   renderStep();
 }
 
@@ -454,6 +457,8 @@ function finish() {
   const nx = nextOf(L.tr);
   const acc = Math.round(L.total / (L.total + L.mistakes) * 100);
   const courseDone = proj && !nx;
+  Stats.event((first ? 'lesson-done/' : 'lesson-redo/') + id);
+  if (courseDone && first) Stats.event('course-done/' + L.tr.id);
   view = 'finish';
   app.innerHTML = `<div class="finish pop ${courseDone ? 'grad' : ''}">${courseDone ? '<div class="tibeb" aria-hidden="true"></div>' : ''}${ICON.big}
    <h1>${esc(courseDone ? S.courseComplete : L.mistakes === 0 ? S.flawless : S.complete)}</h1>
@@ -549,6 +554,7 @@ function playground() {
   view = 'play'; L = null;
   const S = T(), lang = PLAY_LANGS.includes(P.playLang) ? P.playLang : 'python';
   P.playLang = lang;
+  Stats.view('playground/' + lang);
   if (lang !== 'javascript' && !WEB[lang]) Runner.warm(lang);
   const code = P.play && P.play[lang] != null ? P.play[lang] : SAMPLES[lang];
   app.innerHTML = `<div class="shell">${sidebar('play')}<main class="main">
@@ -586,7 +592,7 @@ function cloudMsgShow() {
   el.className = 'cmsg ' + (cloudMsg.err ? 'bad' : 'good'); el.textContent = cloudMsg.err || cloudMsg.ok;
 }
 function cloudPage() {
-  view = 'cloud'; L = null;
+  view = 'cloud'; L = null; Stats.view('cloud-save');
   const S = T(), code = Cloud.code();
   const restoreForm = `<form class="restore" data-form="restore"><label for="cloudcode">${esc(S.cloudHave)}</label>
     <div class="row start"><input id="cloudcode" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN-PQRS-TUVW" maxlength="29"><button class="btn" type="submit">${esc(S.cloudRestore)}</button></div></form>`;

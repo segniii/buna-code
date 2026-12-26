@@ -9,3 +9,9 @@ window.BUNA_CLOUD = {
   url: 'https://fpxsirybrjvhzrmnovjt.supabase.co',
   publishableKey: 'sb_publishable_Y3XcFbWeEpCjKsqzC1yhrg_5e8GGTEi'
 };
+
+// Anonymous visitor counting with GoatCounter (no cookies, no personal data). See PRIVACY.md.
+// Put your GoatCounter address here, like 'https://bunacode.goatcounter.com/count'. Leave it empty to switch counting off.
+window.BUNA_ANALYTICS = {
+  goatcounter: 'https://bunacode.goatcounter.com/count'
+};
