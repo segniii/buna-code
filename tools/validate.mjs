@@ -21,7 +21,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'buna-')); // code that write
 const TRACKS = ctx.window.TRACKS;
 const fmtSqlResults = require(path.join(root, 'sql-format.js'));
 const WebCheck = require(path.join(root, 'web-check.js'));
-const JAVA_JAR = path.join(root, 'vendor', 'buna-java', 'bunarun.jar');
+const JAVA_JAR = path.join(root, 'vendor', 'buna-java', fs.readdirSync(path.join(root, 'vendor', 'buna-java')).find(f => /^bunarun.*\.jar$/.test(f)));
 let javaRuns = 0;
 const norm = s => String(s ?? '').replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
 

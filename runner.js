@@ -14,7 +14,7 @@ window.Runner = (() => {
   const SQL_URL = HERE + 'vendor/sql.js/';
   const LIMIT = { python: 5000, javascript: 5000, sql: 5000, r: 10000 };
   const CJ_URL = 'https://cjrtnc.leaningtech.com/5.0/loader.js'; // CheerpJ 5, free for open-source projects with a "Built with CheerpJ" credit
-  const JAVA_JAR = '/app' + new URL('vendor/buna-java/bunarun.jar', location.href).pathname;
+  const JAVA_JAR = '/app' + new URL('vendor/buna-java/bunarun-2.jar', location.href).pathname; // bump the number whenever the jar is rebuilt, so browsers don't use an old cached copy
 
   const pySrc = `
 importScripts('${PY_URL}pyodide.js');

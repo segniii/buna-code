@@ -7,7 +7,8 @@
 // run() compiles the source (which must contain "public class Main"), runs Main.main, and returns
 // a first line "O" (ran), "E" (compile error) or "X" (crashed), then the output.
 // For "X", the output and the error message are separated by a \u0001 character.
-// Build: javac --release 11 -d out BunaRun.java && jar cfe bunarun.jar BunaRun -C out .
+// Build: javac --release 11 -d out BunaRun.java && jar cfe bunarun-N.jar BunaRun -C out .
+// Use the next number N each time (and update JAVA_JAR in runner.js), so browsers don't keep an old cached copy.
 import javax.tools.*;
 import java.io.*;
 import java.net.URI;

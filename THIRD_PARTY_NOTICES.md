@@ -11,7 +11,7 @@ Buna Code's own code and lessons are released under the MIT License (see `LICENS
 | [Sora](https://github.com/sora-xor/sora-font) font | `fonts/` | SIL Open Font License 1.1 |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font | `fonts/` | SIL Open Font License 1.1 |
 | [Noto Sans Ethiopic](https://github.com/notofonts/ethiopic) font | `fonts/` | SIL Open Font License 1.1 |
-| `bunarun.jar`, a small helper that compiles and runs learners' Java | `vendor/buna-java/` (source in `java-helper/`) | Buna Code's own code, MIT |
+| `bunarun-*.jar`, a small helper that compiles and runs learners' Java | `vendor/buna-java/` (source in `java-helper/`) | Buna Code's own code, MIT |
 
 The fonts were taken from the [Fontsource](https://fontsource.org) packages, unmodified, and include only the Latin and Ethiopic character sets.
 
