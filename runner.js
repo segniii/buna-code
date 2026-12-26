@@ -3,6 +3,8 @@
 //   JavaScript -> a plain Web Worker (works offline)
 //   SQL        -> SQLite via sql.js, bundled in vendor/ (works offline)
 //   R          -> webR, which runs its own worker (downloads about 30 MB the first time)
+//   Java       -> CheerpJ, a Java runtime for the browser ("Built with CheerpJ"), plus our helper jar in vendor/buna-java
+//   HTML/CSS   -> rendered by the app itself in a sandboxed preview (see web-check.js)
 // To host the engines yourself (for offline classrooms), change the URLs below.
 window.Runner = (() => {
   'use strict';
@@ -11,6 +13,8 @@ window.Runner = (() => {
   const HERE = new URL('.', location.href).href;
   const SQL_URL = HERE + 'vendor/sql.js/';
   const LIMIT = { python: 5000, javascript: 5000, sql: 5000, r: 10000 };
+  const CJ_URL = 'https://cjrtnc.leaningtech.com/5.0/loader.js'; // CheerpJ 5, free for open-source projects with a "Built with CheerpJ" credit
+  const JAVA_JAR = '/app' + new URL('vendor/buna-java/bunarun.jar', location.href).pathname;
 
   const pySrc = `
 importScripts('${PY_URL}pyodide.js');
@@ -79,9 +83,11 @@ onmessage = async (e) => {
     python: 'The Python engine could not load. It downloads once per session, so check your internet connection.',
     r: 'The R engine could not load. It downloads once per session, so check your internet connection.',
     sql: 'The SQL engine could not start. Open the app with the start script (see README).',
-    javascript: 'The JavaScript runner could not start.'
+    javascript: 'The JavaScript runner could not start.',
+    java: 'The Java engine could not load. It downloads once per session, so check your internet connection.'
   };
   const W = {};
+  const WEBLANG = { html: 1, css: 1 };
   let seq = 0;
   const api = { onStatus: null };
   const status = lang => { try { api.onStatus && api.onStatus(lang); } catch (e) {} };
@@ -193,8 +199,46 @@ onmessage = async (e) => {
     return res;
   }
 
-  api.warm = lang => { if (!W[lang]) lang === 'r' ? makeR() : makeWorker(lang); };
+  /* ---- Java via CheerpJ ---- */
+  function loadScript(src) {
+    return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  }
+  function makeJava() {
+    const st = { state: 'loading', busy: false, n: 0 };
+    W.java = st; status('java');
+    st.ready = (async () => {
+      try {
+        await loadScript(CJ_URL);
+        await window.cheerpjInit({ version: 17, status: 'none' });
+        st.state = 'ready';
+      } catch (e) { console.warn('CheerpJ did not load', e); st.state = 'failed'; }
+      status('java');
+    })();
+    return st;
+  }
+  async function runJava(code) {
+    const st = W.java || makeJava();
+    await st.ready;
+    if (st.state === 'failed') { delete W.java; return { out: '', error: FAIL.java }; }
+    if (st.busy) return { out: '', error: 'Still running the previous code…' };
+    st.busy = true;
+    const n = ++st.n, result = `/files/buna-out-${n}.txt`;
+    try {
+      window.cheerpOSAddStringFile(`/str/Main-${n}.java`, code);
+      await window.cheerpjRunMain('BunaRun', JAVA_JAR, `/str/Main-${n}.java`, result, `/files/buna-classes-${n}`);
+      const text = await (await window.cjFileBlob(result)).text();
+      const kind = text[0], body = text.slice(2);
+      if (kind === 'O') return { out: body, error: null };
+      if (kind === 'E') return { out: '', error: body };
+      const cut = body.indexOf('\u0001');
+      return { out: cut >= 0 ? body.slice(0, cut) : body, error: cut >= 0 ? body.slice(cut + 1) : 'Your program crashed.' };
+    } catch (e) {
+      return { out: '', error: 'Java could not run this code. ' + (e && e.message ? e.message : '') };
+    } finally { st.busy = false; }
+  }
+
+  api.warm = lang => { if (!W[lang]) lang === 'r' ? makeR() : lang === 'java' ? makeJava() : WEBLANG[lang] ? null : makeWorker(lang); };
   api.state = lang => (W[lang] ? W[lang].state : 'idle');
-  api.run = (lang, code, setup) => lang === 'r' ? runR(code) : runWorker(lang, code, setup);
+  api.run = (lang, code, setup) => lang === 'r' ? runR(code) : lang === 'java' ? runJava(code) : runWorker(lang, code, setup);
   return api;
 })();

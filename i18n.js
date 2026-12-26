@@ -36,6 +36,11 @@ window.STRINGS = {
     loadExample: 'Load the example', leaveAria: 'Leave lesson', editor: 'Code editor',
     home: 'Home', prevStep: 'Previous step', nextStep: 'Next',
     inProgress: 'In progress',
+    webCount: (el, want, got) => `Your page should have ${want} ${el} element${want === 1 ? '' : 's'}, but it has ${got}.`,
+    webMissing: el => `Your page needs a ${el} element.`,
+    webText: (el, t) => `The text in ${el} should be: ${t}`,
+    webAttr: (el, a, v) => `${el} needs ${a}="${v}".`,
+    webCss: (el, p, v) => `${el} should have ${p}: ${v}`,
     cloud: 'Cloud save', cloudOff: 'Off', cloudOnShort: 'On', cloudSaving: 'Saving…',
     cloudSavedAt: t => `Saved at ${t}`, cloudOffline: 'Offline: saved on this device', cloudError: 'Couldn\'t save. Will retry.',
     cloudIntro: 'Keep your progress and code safe, and continue on any device. There\'s no account and no personal information: you get a private save code instead.',
@@ -62,7 +67,7 @@ window.STRINGS = {
     heroTitle: 'Learn to code, one cup at a time.',
     heroSub: 'Free, bite-sized lessons in Python, JavaScript, R and SQL, with examples from Ethiopia. Every course ends with a guided project, so you finish able to build something real.',
     startBtn: 'Start learning', playBtn: 'Open the playground',
-    coursesTitle: 'Five courses, from your first line to real projects',
+    coursesTitle: 'Eight courses, from your first line to real projects',
     catalogIntro: 'Pick a course to begin. Each one ends with a guided project, and your progress is saved as you go.',
     lessonsN: n => `${n} lessons`,
     howTitle: 'How it works',
@@ -72,7 +77,8 @@ window.STRINGS = {
     openTitle: 'Free and open source',
     openText: 'Buna Code is built in the open for Ethiopian learners. Anyone can add lessons, translate them into Amharic, Afaan Oromo, Tigrinya and more, or improve the app.',
     openHow: 'To get started, see CONTRIBUTING.md in the project folder.',
-    footer: 'Made with buna. Practice data in the lessons is made up.'
+    footer: 'Made with buna. Practice data in the lessons is made up.',
+    javaCredit: 'Java runs in your browser with CheerpJ.'
   },
   // Amharic: first draft. Native speakers, please review and improve (see CONTRIBUTING.md).
   am: {
@@ -107,6 +113,11 @@ window.STRINGS = {
     loadExample: 'ምሳሌውን ጫን', leaveAria: 'ከትምህርቱ ውጣ', editor: 'የኮድ መጻፊያ',
     home: 'መነሻ', prevStep: 'ያለፈው ደረጃ', nextStep: 'ቀጣይ',
     inProgress: 'በሂደት ላይ',
+    webCount: (el, want, got) => `ገጽዎ ${want} ${el} ሊኖረው ይገባል፤ አሁን ${got} አለው።`,
+    webMissing: el => `ገጽዎ ${el} ያስፈልገዋል።`,
+    webText: (el, t) => `በ${el} ውስጥ ያለው ጽሑፍ ይህ መሆን አለበት፦ ${t}`,
+    webAttr: (el, a, v) => `${el} ${a}="${v}" ያስፈልገዋል።`,
+    webCss: (el, p, v) => `${el} ${p}: ${v} ሊኖረው ይገባል።`,
     cloud: 'የክላውድ ማስቀመጫ', cloudOff: 'ጠፍቷል', cloudOnShort: 'በርቷል', cloudSaving: 'በማስቀመጥ ላይ…',
     cloudSavedAt: t => `በ${t} ተቀምጧል`, cloudOffline: 'ከመስመር ውጭ፦ በዚህ መሣሪያ ላይ ተቀምጧል', cloudError: 'ማስቀመጥ አልተቻለም። እንደገና ይሞከራል።',
     cloudIntro: 'እድገትዎን እና ኮድዎን በደህና ያስቀምጡ፣ በማንኛውም መሣሪያ ላይ ይቀጥሉ። መለያ ወይም የግል መረጃ አያስፈልግም፤ በምትኩ የግል የማስቀመጫ ኮድ ያገኛሉ።',
@@ -133,7 +144,7 @@ window.STRINGS = {
     heroTitle: 'ስኒ በስኒ ኮድ መጻፍን ይማሩ።',
     heroSub: 'በፓይተን፣ ጃቫስክሪፕት፣ R እና SQL ነጻ እና አጫጭር ትምህርቶች፣ ከኢትዮጵያ በተወሰዱ ምሳሌዎች። እያንዳንዱ ኮርስ በተመራ ፕሮጀክት ይጠናቀቃል፤ ስለዚህ እውነተኛ ነገር መገንባት ይችላሉ።',
     startBtn: 'መማር ጀምር', playBtn: 'የሙከራ ቦታውን ክፈት',
-    coursesTitle: 'አምስት ኮርሶች፣ ከመጀመሪያው መስመር እስከ እውነተኛ ፕሮጀክት',
+    coursesTitle: 'ስምንት ኮርሶች፣ ከመጀመሪያው መስመር እስከ እውነተኛ ፕሮጀክት',
     catalogIntro: 'ለመጀመር ኮርስ ይምረጡ። እያንዳንዱ ኮርስ በተመራ ፕሮጀክት ይጠናቀቃል፤ እድገትዎም እየተማሩ ይቀመጣል።',
     lessonsN: n => `${n} ትምህርቶች`,
     howTitle: 'እንዴት እንደሚሰራ',
@@ -143,6 +154,7 @@ window.STRINGS = {
     openTitle: 'ነጻ እና ክፍት ምንጭ',
     openText: 'ቡና ኮድ ለኢትዮጵያውያን ተማሪዎች በግልጽ የሚገነባ ነው። ማንኛውም ሰው ትምህርቶችን መጨመር፣ ወደ አማርኛ፣ አፋን ኦሮሞ፣ ትግርኛ እና ሌሎች ቋንቋዎች መተርጎም ወይም መተግበሪያውን ማሻሻል ይችላል።',
     openHow: 'ለመጀመር በፕሮጀክቱ አቃፊ ውስጥ CONTRIBUTING.md ይመልከቱ።',
-    footer: 'በቡና የተሰራ። በትምህርቶቹ ውስጥ ያለው የልምምድ ዳታ ምናባዊ ነው።'
+    footer: 'በቡና የተሰራ። በትምህርቶቹ ውስጥ ያለው የልምምድ ዳታ ምናባዊ ነው።',
+    javaCredit: 'Java በአሳሽዎ ውስጥ በCheerpJ ይሰራል።'
   }
 };

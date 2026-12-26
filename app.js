@@ -10,9 +10,11 @@ const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + '
 const shuffle = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 const norm = s => String(s == null ? '' : s).replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
 
-const LANG = { python: 'Python', javascript: 'JavaScript', r: 'R', sql: 'SQL' };
-const TAG = { python: 'py', javascript: 'js', r: 'R', sql: 'sql' };
-const INDENT = { python: '    ', javascript: '  ', r: '  ', sql: '  ' };
+const LANG = { python: 'Python', javascript: 'JavaScript', r: 'R', sql: 'SQL', html: 'HTML', css: 'CSS', java: 'Java' };
+const TAG = { python: 'py', javascript: 'js', r: 'R', sql: 'sql', html: '&lt;/&gt;', css: 'css', java: 'java' };
+const INDENT = { python: '    ', javascript: '  ', r: '  ', sql: '  ', html: '  ', css: '  ', java: '    ' };
+const WEB = { html: true, css: true }; // these render as a live page preview instead of printed output
+const PLAY_LANGS = ['python', 'javascript', 'r', 'sql', 'html', 'java'];
 
 /* ---------------- pictures ---------------- */
 // A sini: the small handle-less cup used in the Ethiopian coffee ceremony, with a tibeb band.
@@ -55,7 +57,9 @@ const SAMPLES = {
   python: '# Made-up walk scores. Change the numbers and press Run.\nblocks = {"Piassa": 0.82, "Bole": 0.64, "Merkato": 0.91}\n\nfor name, score in blocks.items():\n    bar = "#" * int(score * 20)\n    print(f"{name:<10}{bar} {score}")\n',
   javascript: '// Edit me and press Run\nconst trips = [12, 25, 8, 31];\nconst total = trips.reduce((a, b) => a + b, 0);\nconsole.log("Total minutes:", total);\nconsole.log("Average:", (total / trips.length).toFixed(1));\n',
   r: '# Made-up monthly rainfall in mm. Edit me and press Run.\nrain <- c(Jun = 60, Jul = 210, Aug = 230, Sep = 120)\nsummary(rain)\nfor (m in names(rain)) cat(m, strrep("#", rain[m] %/% 10), "\\n")\n',
-  sql: '-- The practice tables "cafes" and "orders" are loaded here.\nSELECT city, COUNT(*) AS cafes, SUM(seats) AS seats\nFROM cafes\nGROUP BY city\nORDER BY seats DESC;\n'
+  sql: '-- The practice tables "cafes" and "orders" are loaded here.\nSELECT city, COUNT(*) AS cafes, SUM(seats) AS seats\nFROM cafes\nGROUP BY city\nORDER BY seats DESC;\n',
+  html: '<!-- Edit me and press Run to see your page -->\n<style>\n  body { font-family: sans-serif; padding: 16px; }\n  h1 { color: #078930; }\n  .menu li { margin: 4px 0; }\n</style>\n<h1>Abol House</h1>\n<p>Fresh buna, three rounds a day.</p>\n<ul class="menu">\n  <li>Buna: 40 birr</li>\n  <li>Macchiato: 60 birr</li>\n</ul>\n',
+  java: '// Edit me and press Run. Java needs a class called Main.\npublic class Main {\n    public static void main(String[] args) {\n        String[] rounds = {"Abol", "Tona", "Baraka"};\n        for (int i = 0; i < rounds.length; i++) {\n            System.out.println("Round " + (i + 1) + ": " + rounds[i]);\n        }\n    }\n}\n'
 };
 
 /* ---------------- progress ---------------- */
@@ -89,6 +93,7 @@ let view = 'landing', L = null, busy = false;
 
 /* ---------------- shared pieces ---------------- */
 function rstat(lang) {
+  if (WEB[lang]) return '';
   const s = Runner.state(lang);
   return lang === 'javascript' || s === 'idle' ? '' : T().eng[s](LANG[lang]);
 }
@@ -98,8 +103,11 @@ const KEYS = {
   python: [['Tab', '    '], ':', '(', ')', '"', '[', ']', '=', '#', '{', '}'],
   javascript: [['Tab', '  '], '(', ')', '{', '}', ';', '"', '[', ']', '=', '=>', '.'],
   r: [['Tab', '  '], '<-', '(', ')', '"', '$', '[', ']', '{', '}', '%%', '#'],
-  sql: [['Tab', '  '], '*', ',', ';', "'", '(', ')', '=', '>', '<', '%']
+  sql: [['Tab', '  '], '*', ',', ';', "'", '(', ')', '=', '>', '<', '%'],
+  html: [['Tab', '  '], '<', '>', '/', '"', '=', '{', '}', ':', ';', '#', '.'],
+  java: [['Tab', '    '], '(', ')', '{', '}', ';', '"', '[', ']', '=', '.', '+']
 };
+KEYS.css = KEYS.html;
 const keyRow = lang => `<div class="keyrow" role="toolbar" aria-label="Code keys">${(KEYS[lang] || []).map(k => {
   const [label, ins] = Array.isArray(k) ? k : [k, k];
   return `<button type="button" class="key" data-ins="${esc(ins)}" aria-label="Insert ${esc(label)}">${esc(label)}</button>`;
@@ -164,7 +172,7 @@ function landing() {
     <div class="how">${S.how.map((h, i) => `<div><span class="hnum c${i}">${i + 1}</span><h3>${esc(h[0])}</h3><p>${esc(h[1])}</p></div>`).join('')}</div>
   </section>
   <section class="band open"><div><h2>${esc(S.openTitle)}</h2><p>${esc(S.openText)}</p><p class="hint">${esc(S.openHow)}</p></div></section>
-  <footer class="foot"><div class="tibeb" aria-hidden="true"></div><p>Buna Code · ${esc(S.footer)}</p></footer>
+  <footer class="foot"><div class="tibeb" aria-hidden="true"></div><p>Buna Code · ${esc(S.footer)}</p><p class="credit">${esc(S.javaCredit)} <a href="https://cheerpj.com/" target="_blank" rel="noopener">Built with CheerpJ</a></p></footer>
   </div>`;
   window.scrollTo(0, 0);
 }
@@ -236,7 +244,7 @@ function newState(i) {
 function startLesson(id) {
   const tr = trackOf(id); if (!tr) return home();
   const lesson = flat(tr).find(l => l.id === id);
-  if (tr.lang !== 'javascript') Runner.warm(tr.lang);
+  if (tr.lang !== 'javascript' && !WEB[tr.lang]) Runner.warm(tr.lang);
   const d = (P.drafts || {})[id];
   if (d && draftFits(d, lesson)) {
     L = { lesson, tr, queue: d.queue, pos: d.pos, done: d.done, total: lesson.steps.length, mistakes: d.mistakes, hist: d.hist, view: null, codeBy: d.codeBy || {}, st: d.st };
@@ -295,7 +303,7 @@ function drawStage() {
   let h = `<div class="kicker">${esc(kick)}</div><h2>${s.type === 'learn' ? esc(tx(s.title)) : tx(s.q)}</h2>`;
   if (s.type === 'learn') {
     h += `<div class="prose">${tx(s.text)}</div>`;
-    if (s.code) h += `<div class="codebox"><pre class="code">${esc(s.code)}</pre>${runBar(lang, 'runlearn')}</div><pre class="out" id="out"></pre>`;
+    if (s.code) h += `<div class="codebox"><pre class="code">${esc(s.code)}</pre>${runBar(lang, 'runlearn')}</div>${outBox(lang)}`;
   } else if (s.type === 'choice') {
     if (s.code) h += `<pre class="code">${esc(s.code)}</pre>`;
     h += `<div class="opts">${s.options.map((o, k) => {
@@ -317,7 +325,7 @@ function drawStage() {
   } else if (s.type === 'code') {
     if (s.text) h += `<div class="prose">${tx(s.text)}</div>`;
     if (s.carry && !review) h += `<p class="note">${esc(S.carryNote)}</p>`;
-    h += `<div class="codebox"><textarea class="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${esc(S.editor)}" ${review || done ? 'readonly' : ''}>${esc(st.code)}</textarea>${review || done ? '' : keyRow(lang)}${runBar(lang, 'runcode')}</div><pre class="out" id="out"></pre>`;
+    h += `<div class="codebox"><textarea class="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${esc(S.editor)}" ${review || done ? 'readonly' : ''}>${esc(st.code)}</textarea>${review || done ? '' : keyRow(lang)}${runBar(lang, 'runcode')}</div>${outBox(lang)}`;
   }
   el.innerHTML = h;
   el.classList.toggle('locked', done || review);
@@ -393,6 +401,16 @@ async function check() {
   } else if (s.type === 'order') {
     ok = st.order.map(k => st.lines[k]).join('\n') === s.lines.join('\n');
     ans = s.lines.join('\n');
+  } else if (s.type === 'code' && WEB[langOf(s)]) {
+    const r = await webCheck(s, $('.ed').value);
+    if (view !== 'lesson' || !L || L.st !== st || L.view != null) return;
+    if (r.fail) {
+      st.tries++; if (st.tries === 1) L.mistakes++;
+      return drawFoot('bad', `<strong>${esc(S.notYet)}</strong><p>${esc(r.fail)}</p><p class="hint">${esc(S.hint)}: ${esc(tx(s.hint))}</p>`);
+    }
+    L.codeBy[i] = st.code;
+    ok = true;
+    $('.ed').readOnly = true;
   } else if (s.type === 'code') {
     const r = await runCode(langOf(s), $('.ed').value, setupOf(s));
     if (view !== 'lesson' || !L || L.st !== st || L.view != null) return;
@@ -451,8 +469,53 @@ function quit() { // the lesson is saved as a draft, so learners can leave any t
   home();
 }
 
+/* ---------------- HTML and CSS: live preview and checks ---------------- */
+// The preview is a sandboxed frame without scripts, so learners' pages can't run code; the app can still read it.
+const outBox = lang => WEB[lang] ? '<div class="out preview" id="out"></div>' : '<pre class="out" id="out"></pre>';
+function renderInto(holder, code) {
+  return new Promise(resolve => {
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-same-origin');
+    f.setAttribute('title', 'Preview');
+    f.className = 'pframe';
+    // Wait for the learner's page itself, not the blank page an iframe starts with.
+    f.onload = () => { let u = ''; try { u = f.contentDocument.URL; } catch (e) {} if (u === 'about:srcdoc') resolve(f); };
+    f.srcdoc = code;
+    holder.replaceChildren(f);
+  });
+}
+async function showPreview(code) {
+  const out = $('#out'); if (!out) return { out: '', error: null };
+  const f = await renderInto(out, code);
+  try { const h = f.contentDocument.documentElement.scrollHeight; f.style.height = Math.min(Math.max(h + 8, 160), 520) + 'px'; } catch (e) {}
+  return { out: '', error: null, frame: f };
+}
+let hiddenBox = null;
+async function measureCode(code, rules) {
+  if (!hiddenBox) { hiddenBox = document.createElement('div'); hiddenBox.className = 'hiddenframe'; hiddenBox.setAttribute('aria-hidden', 'true'); document.body.appendChild(hiddenBox); }
+  const f = await renderInto(hiddenBox, code);
+  return WebCheck.measureAll(f.contentDocument, f.contentWindow, rules);
+}
+const tagOf = sel => sel.replace(/^\./, 'class "').replace(/^([a-z][a-z0-9]*)/i, '<$1>') + (sel.startsWith('.') ? '"' : '');
+async function webCheck(s, code) {
+  await showPreview(code);
+  const want = await measureCode(s.solution, s.check);
+  const got = await measureCode(code, s.check);
+  const k = WebCheck.firstMismatch(got, want);
+  if (k < 0) return {};
+  const S = T(), r = s.check[k], name = tagOf(r.sel);
+  if (r.count) return { fail: S.webCount(name, want[k], got[k]) };
+  if (got[k] === null && !r.count) return { fail: S.webMissing(name) };
+  if (r.text) return { fail: S.webText(name, want[k]) };
+  if (r.attr) return { fail: S.webAttr(name, r.attr, want[k]) };
+  // Show colors the way learners write them (#DA121A), not as rgb(...).
+  const hex = v => String(v).replace(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/g, (_, ...c) => '#' + c.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('').toUpperCase());
+  return { fail: S.webCss(name, r.css, hex(want[k])) };
+}
+
 /* ---------------- running code ---------------- */
 async function runCode(lang, code, setup) {
+  if (WEB[lang]) return showPreview(code);
   const S = T(), out = $('#out'); if (!out) return { out: '', error: null };
   out.className = 'out';
   out.textContent = lang !== 'javascript' && Runner.state(lang) !== 'ready' ? S.starting(LANG[lang]) : S.running;
@@ -482,15 +545,15 @@ function wireEditor(ta, lang) {
 /* ---------------- playground ---------------- */
 function playground() {
   view = 'play'; L = null;
-  const S = T(), lang = LANG[P.playLang] ? P.playLang : 'python';
+  const S = T(), lang = PLAY_LANGS.includes(P.playLang) ? P.playLang : 'python';
   P.playLang = lang;
-  if (lang !== 'javascript') Runner.warm(lang);
+  if (lang !== 'javascript' && !WEB[lang]) Runner.warm(lang);
   const code = P.play && P.play[lang] != null ? P.play[lang] : SAMPLES[lang];
   app.innerHTML = `<div class="shell">${sidebar('play')}<main class="main">
    <header class="hero pop"><h1>${esc(S.playground)}</h1><p>${esc(S.playIntro)}</p></header>
-   <div class="ptop"><div class="seg" role="group" aria-label="Language">${Object.keys(LANG).map(l => `<button data-plang="${l}" class="${l === lang ? 'on' : ''}">${LANG[l]}</button>`).join('')}</div><button class="linkbtn" data-act="sample">${esc(S.loadExample)}</button></div>
+   <div class="ptop"><div class="seg" role="group" aria-label="Language">${PLAY_LANGS.map(l => `<button data-plang="${l}" class="${l === lang ? 'on' : ''}">${l === 'html' ? 'HTML & CSS' : LANG[l]}</button>`).join('')}</div><button class="linkbtn" data-act="sample">${esc(S.loadExample)}</button></div>
    <div class="codebox"><textarea class="ed big" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${esc(S.editor)}">${esc(code)}</textarea>${keyRow(lang)}${runBar(lang, 'playrun')}</div>
-   <div class="pout"><pre class="out" id="out"></pre></div>
+   <div class="pout">${outBox(lang)}</div>
   </main></div>`;
   const ta = $('.ed'); wireEditor(ta, lang); ta.addEventListener('input', savePlay);
 }

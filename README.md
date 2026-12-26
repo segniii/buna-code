@@ -2,7 +2,7 @@
 
 **A free, open-source app for learning to code, made for Ethiopian learners.**
 
-Buna Code teaches Python, JavaScript, R and SQL through short lessons that run right in the browser. Open the link and start: there's nothing to install or sign up for. The interface works in English and Amharic (አማርኛ), and the examples use Ethiopian places, coffee culture and data.
+Buna Code teaches Python, JavaScript, R, SQL, HTML, CSS and Java through short lessons that run right in the browser. Open the link and start: there's nothing to install or sign up for. The interface works in English and Amharic (አማርኛ), and the examples use Ethiopian and African places, coffee culture and data.
 
 ## Courses
 
@@ -13,10 +13,13 @@ Buna Code teaches Python, JavaScript, R and SQL through short lessons that run r
 | Python for Data | 13 | Rainfall report | Pyodide (+ pandas, about 15 MB, for the pandas unit) | Once per session |
 | R for Data | 11 | Coffee harvest report | webR | Once per session (about 30 MB) |
 | SQL for Data | 16 | Cafe chain report | SQLite (sql.js, included in `vendor/`) | No |
+| HTML Basics | 9 | Cafe home page | The browser itself (live preview) | No |
+| CSS Styling | 7 | Style the cafe page | The browser itself (live preview) | No |
+| Java Basics | 10 | Bajaj fare calculator | [CheerpJ](https://cheerpj.com) (Java 17 in the browser) | Once per session (larger first download) |
 
 Each lesson mixes five kinds of exercise: short explanations with code you can run, multiple choice, fill in the blank, putting lines in order, and real coding challenges that check your output. Learners can step back to review earlier steps in a lesson. Every course ends with a guided project, where one program is built step by step and the learner's code carries over from step to step.
 
-The app also has a home page, a Playground for all four languages, XP, a daily goal and a day streak.
+The app also has a home page, a Playground for every language, XP, a daily goal and a day streak.
 
 After the first download, the browser usually keeps the Python and R engines in its cache.
 

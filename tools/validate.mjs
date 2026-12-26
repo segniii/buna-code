@@ -20,11 +20,31 @@ for (const f of fs.readdirSync(lessonDir).filter(f => f.endsWith('.js')).sort())
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'buna-')); // code that writes files does it here
 const TRACKS = ctx.window.TRACKS;
 const fmtSqlResults = require(path.join(root, 'sql-format.js'));
+const WebCheck = require(path.join(root, 'web-check.js'));
+const JAVA_JAR = path.join(root, 'vendor', 'buna-java', 'bunarun.jar');
+let javaRuns = 0;
 const norm = s => String(s ?? '').replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
 
 let SQL = null, webR = null;
+// HTML and CSS: render with jsdom and measure the step's check rules.
+let JSDOM = null;
+function webMeasure(code, rules) {
+  JSDOM ??= require('jsdom').JSDOM;
+  const dom = new JSDOM(code);
+  return WebCheck.measureAll(dom.window.document, dom.window, rules);
+}
+
 async function run(lang, code, setup) {
+  if (lang === 'html' || lang === 'css') { require('jsdom'); return { out: '' }; }
   try {
+    if (lang === 'java') { // the same helper the browser uses, run on a real JDK
+      const n = ++javaRuns, src = path.join(work, `Main-${n}.src`), res = path.join(work, `res-${n}.txt`);
+      fs.writeFileSync(src, code);
+      execFileSync('java', ['-cp', JAVA_JAR, 'BunaRun', src, res, path.join(work, `cls-${n}`)], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 });
+      const text = fs.readFileSync(res, 'utf8'), kind = text[0], body = text.slice(2);
+      if (kind === 'O') return { out: body };
+      return { error: kind === 'E' ? body : body.split('\u0001').pop() };
+    }
     if (lang === 'python') return { out: execFileSync('python3', ['-I', '-c', code], { cwd: work, stdio: ['ignore', 'pipe', 'pipe'] }).toString() };
     if (lang === 'javascript') return { out: execFileSync(process.execPath, ['-e', code], { cwd: work, stdio: ['ignore', 'pipe', 'pipe'] }).toString() };
     if (lang === 'sql') {
@@ -65,7 +85,22 @@ for (const t of TRACKS) for (const u of t.units) for (const l of u.lessons) {
       if (!s.answer.every(a => s.tokens.includes(a))) bad(where, 'an answer is missing from tokens');
     }
     if (s.type === 'learn' && s.code) { const r = await run(lang, s.code, setup); if (r.error) bad(where, 'example fails: ' + r.error); }
-    if (s.type === 'order') { const r = await run(lang, s.lines.join('\n'), setup); if (r.error) bad(where, 'program fails: ' + r.error); }
+    if (s.type === 'order') {
+      const prog = lang === 'java' ? `public class Main {\n    public static void main(String[] args) {\n${s.lines.join('\n')}\n    }\n}\n` : s.lines.join('\n');
+      const r = await run(lang, prog, setup); if (r.error) bad(where, 'program fails: ' + r.error);
+    }
+    if (s.type === 'code' && (lang === 'html' || lang === 'css')) {
+      if (!Array.isArray(s.check) || !s.check.length) { bad(where, 'HTML/CSS code steps need check rules'); continue; }
+      if (!en(s.hint)) bad(where, 'missing hint');
+      const starter = s.carry ? prevSolution : (s.starter || '');
+      if (s.carry && prevSolution == null) bad(where, 'carry step has no earlier code step');
+      const want = webMeasure(s.solution, s.check), got = webMeasure(starter, s.check);
+      want.forEach((v, k) => { if (v === null || v === '' || v === 0) bad(where, `check ${k + 1} (${JSON.stringify(s.check[k])}) finds nothing in the solution`); });
+      if (WebCheck.firstMismatch(got, want) < 0) bad(where, 'starter code already passes the checks');
+      if (s.carry && !s.solution.startsWith(prevSolution.trimEnd()) && lang === 'html') bad(where, 'solution should extend the previous step\'s solution');
+      prevSolution = s.solution;
+      continue;
+    }
     if (s.type === 'code') {
       if (!s.solution) { bad(where, 'missing solution'); continue; }
       if (!en(s.hint)) bad(where, 'missing hint');
@@ -77,7 +112,8 @@ for (const t of TRACKS) for (const u of t.units) for (const l of u.lessons) {
       const starter = s.carry ? prevSolution : (s.starter || '');
       const st = await run(lang, starter, setup);
       if (!st.error && norm(st.out) === norm(sol.out)) bad(where, 'starter code already passes');
-      if (s.carry && !s.solution.startsWith(prevSolution.trimEnd())) bad(where, 'solution should extend the previous step\'s solution');
+      // In most languages new code goes at the end. In Java, new methods go above main, so that check doesn't apply.
+      if (s.carry && lang !== 'java' && !s.solution.startsWith(prevSolution.trimEnd())) bad(where, 'solution should extend the previous step\'s solution');
       prevSolution = s.solution;
     }
   }

@@ -18,7 +18,7 @@ npm install
 npm run validate
 ```
 
-It runs every solution in all four languages and makes sure answers, tokens and expected outputs line up. It should end with "All N lessons look good."
+It runs every solution in every language (it needs Python 3 with pandas, Node.js and a Java JDK 17 or newer) and makes sure answers, tokens and expected outputs line up. It should end with "All N lessons look good."
 
 ## Adding a lesson
 
@@ -47,6 +47,19 @@ Each course has its own file in the `lessons/` folder, such as `lessons/python-b
 
 - `q`, `text`, `why` and `hint` may contain simple HTML such as `<code>`, `<b>` and `<em>`.
 - Add `lang: 'python'` (or `javascript`, `r`, `sql`) to a step to use a different language from its course.
+- For Java, write the whole program with `public class Main` and give `expect`, the exact output.
+- For HTML and CSS, the `solution` is a page and `check` lists what to compare between the learner's page and the solution. Each rule picks elements with a CSS selector and measures one thing:
+
+```js
+check: [
+  { sel: 'li', count: true },          // how many there are
+  { sel: 'h1', text: true },           // their text
+  { sel: 'a', attr: 'href' },          // an attribute
+  { sel: 'h1', css: 'color' }          // a style, as the browser computes it
+]
+```
+
+  Use longhand CSS properties in checks (`padding-top`, `border-top-color`), not shorthands like `padding`.
 - For SQL, the course's `setup` creates the practice tables before every run. A lesson or step can have its own `setup` instead.
 - Output is compared line by line, ignoring spaces at the end of lines. Ask for an exact output (such as "rounded to 1 decimal place" or "named avg_price") so there's only one right answer.
 
@@ -62,7 +75,7 @@ Every course ends with a unit called "Guided project" that holds one lesson with
 ]}
 ```
 
-`carry: true` means the step starts with the learner's own code from the previous step. Each carry step's `solution` must begin with the previous step's solution, and the validator checks this. Name the variables and functions you expect in each step's question, because later steps depend on them.
+`carry: true` means the step starts with the learner's own code from the previous step. Each carry step's `solution` must begin with the previous step's solution, and the validator checks this (except in Java, where new methods go above `main`). Name the variables and functions you expect in each step's question, because later steps depend on them.
 
 ## Translating
 

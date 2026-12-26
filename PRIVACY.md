@@ -19,6 +19,7 @@ Buna Code is built to collect as little as possible.
 - **Supabase** stores cloud saves, but only if you turn cloud save on. Like any server, it receives standard request information such as your IP address. See the [Supabase Privacy Policy](https://supabase.com/privacy).
 - **GitHub Pages** hosts the app. Like any website host, GitHub receives standard request information such as your IP address. See the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 - **jsDelivr** (cdn.jsdelivr.net) delivers the Python and R engines, and **r-wasm.org** is the backup source for R. Your browser contacts them only when you run Python or R code, to download the engine. See the [jsDelivr privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net).
+- **Leaning Technologies** (cjrtnc.leaningtech.com) delivers CheerpJ, the engine that runs Java. Your browser contacts it only when you run Java code. Your code is compiled and run inside your own browser and isn't sent to them.
 
 Fonts, the SQL engine and everything else are served by the app itself.
 
