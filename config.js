@@ -15,3 +15,7 @@ window.BUNA_CLOUD = {
 window.BUNA_ANALYTICS = {
   goatcounter: 'https://bunacode.goatcounter.com/count'
 };
+
+// Invite people to contribute? While this is false, the site hides the "Free and open source" section on the home page
+// and the note asking for help with translation. Change it to true when you're ready for contributors.
+window.BUNA_OPEN_FOR_CONTRIBUTORS = false;

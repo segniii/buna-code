@@ -250,7 +250,7 @@ function landing() {
   <section class="band alt"><h2>${esc(S.howTitle)}</h2>
     <div class="how">${S.how.map((h, i) => `<div><span class="hnum c${i}">${i + 1}</span><h3>${esc(h[0])}</h3><p>${esc(h[1])}</p></div>`).join('')}</div>
   </section>
-  <section class="band open"><div><h2>${esc(S.openTitle)}</h2><p>${esc(S.openText)}</p><p class="hint">${esc(S.openHow)}</p></div></section>
+  ${window.BUNA_OPEN_FOR_CONTRIBUTORS ? `<section class="band open"><div><h2>${esc(S.openTitle)}</h2><p>${esc(S.openText)}</p><p class="hint">${esc(S.openHow)}</p></div></section>` : ''}
   <footer class="foot"><p>Buna Code · ${esc(S.footer)}</p><p class="credit">${esc(S.javaCredit)} <a href="https://cheerpj.com/" target="_blank" rel="noopener">Built with CheerpJ</a></p><div class="tibeb edge up" aria-hidden="true"></div></footer>
   </div>`;
   window.scrollTo(0, 0);
@@ -368,7 +368,7 @@ function home() {
   let i = 0;
   app.innerHTML = `<div class="shell">${sidebar(t.id)}<main class="main">
    <header class="hero pop"><h1>${esc(tx(t.name))}</h1><p>${esc(tx(t.blurb))}</p>
-    ${S.contentNote ? `<p class="note">${esc(S.contentNote)}</p>` : ''}
+    ${S.contentNote ? `<p class="note">${esc(S.contentNote)}${window.BUNA_OPEN_FOR_CONTRIBUTORS && S.contentInvite ? ' ' + esc(S.contentInvite) : ''}</p>` : ''}
     <div class="bar" role="progressbar" aria-valuenow="${d}" aria-valuemax="${f.length}"><i style="width:${Math.round(d / f.length * 100)}%"></i></div>
     ${next >= 0 ? `<button class="btn" data-start="${f[next].id}">${esc(d ? S.cont : S.start)}: ${esc(tx(f[next].title))}</button>` : `<p>${S.courseDone}</p>`}
    </header>

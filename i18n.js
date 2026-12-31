@@ -78,8 +78,8 @@ window.STRINGS = {
           ['Practice right away', 'Answer questions, fill gaps, put lines in order and write real code that gets checked.'],
           ['Build a project', 'Finish each course with a guided project that brings everything together.']],
     openTitle: 'Free and open source',
-    //openText: 'Buna Code is built in the open for Ethiopian learners. Anyone can add lessons, translate them into Amharic, Afaan Oromo, Tigrinya and more, or improve the app.',
-    //openHow: 'To get started, see CONTRIBUTING.md in the project folder.',
+    openText: 'Buna Code is built in the open for Ethiopian learners. Anyone can add lessons, translate them into Amharic, Afaan Oromo, Tigrinya and more, or improve the app.',
+    openHow: 'To get started, see CONTRIBUTING.md in the project folder.',
     footer: 'Made with buna. Practice data in the lessons is made up.',
     javaCredit: 'Java runs in your browser with CheerpJ.'
   },
@@ -94,7 +94,8 @@ window.STRINGS = {
     done: 'ተጠናቋል', upNext: 'ቀጣይ', locked: 'ተቆልፏል',
     start: 'ጀምር', cont: 'ቀጥል', check: 'አረጋግጥ',
     courseDone: '<b>ኮርሱ ተጠናቋል።</b> ማንኛውንም ትምህርት እንደገና ይድገሙ ወይም ሌላ ኮርስ ይሞክሩ።',
-    contentNote: 'የትምህርቶቹ ይዘት ለጊዜው በእንግሊዝኛ ነው። ለመተርጎም ማገዝ ከፈለጉ CONTRIBUTING.md ይመልከቱ።',
+    contentNote: 'የትምህርቶቹ ይዘት ለጊዜው በእንግሊዝኛ ነው።',
+    contentInvite: 'ለመተርጎም ማገዝ ከፈለጉ CONTRIBUTING.md ይመልከቱ።', // shown only when config.js says the app is open for contributors
     kick: { learn: 'አዲስ ሀሳብ', choice: 'አንዱን ይምረጡ', fill: 'ባዶውን ይሙሉ', order: 'ፕሮግራሙን ይገንቡ', code: 'አሁን ኮድ የመጻፍ ተራዎ ነው', retry: 'አንድ ጊዜ እንደገና', review: 'ወደ ኋላ መመልከት' },
     keys: (n, key, act) => `${n ? `ለመምረጥ 1–${n} ይጫኑ። ` : ''}${act === 'check' ? 'ለማረጋገጥ' : 'ለመቀጠል'} ${key} ይጫኑ።`,
     builtEmpty: 'ፕሮግራሙን ከላይ ወደ ታች ለመገንባት ከታች ያሉትን መስመሮች ይጫኑ።',
@@ -158,8 +159,8 @@ window.STRINGS = {
           ['ወዲያውኑ ይለማመዱ', 'ጥያቄዎችን ይመልሱ፣ ባዶዎችን ይሙሉ፣ መስመሮችን በቅደም ተከተል ያስቀምጡ፣ የሚረጋገጥ እውነተኛ ኮድ ይጻፉ።'],
           ['ፕሮጀክት ይገንቡ', 'እያንዳንዱን ኮርስ ሁሉንም በሚያገናኝ የተመራ ፕሮጀክት ያጠናቅቁ።']],
     openTitle: 'ነጻ እና ክፍት ምንጭ',
-    //openText: 'ቡና ኮድ ለኢትዮጵያውያን ተማሪዎች በግልጽ የሚገነባ ነው። ማንኛውም ሰው ትምህርቶችን መጨመር፣ ወደ አማርኛ፣ አፋን ኦሮሞ፣ ትግርኛ እና ሌሎች ቋንቋዎች መተርጎም ወይም መተግበሪያውን ማሻሻል ይችላል።',
-    //openHow: 'ለመጀመር በፕሮጀክቱ አቃፊ ውስጥ CONTRIBUTING.md ይመልከቱ።',
+    openText: 'ቡና ኮድ ለኢትዮጵያውያን ተማሪዎች በግልጽ የሚገነባ ነው። ማንኛውም ሰው ትምህርቶችን መጨመር፣ ወደ አማርኛ፣ አፋን ኦሮሞ፣ ትግርኛ እና ሌሎች ቋንቋዎች መተርጎም ወይም መተግበሪያውን ማሻሻል ይችላል።',
+    openHow: 'ለመጀመር በፕሮጀክቱ አቃፊ ውስጥ CONTRIBUTING.md ይመልከቱ።',
     footer: 'በቡና የተሰራ። በትምህርቶቹ ውስጥ ያለው የልምምድ ዳታ ምናባዊ ነው።',
     javaCredit: 'Java በአሳሽዎ ውስጥ በCheerpJ ይሰራል።'
   }
