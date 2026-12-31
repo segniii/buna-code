@@ -4,6 +4,20 @@
 
 Buna Code teaches Python, JavaScript, R, SQL, HTML, CSS and Java through short lessons that run right in the browser. Open the link and start: there's nothing to install or sign up for. The interface works in English and Amharic (አማርኛ), and the examples use Ethiopian and African places, coffee culture and data.
 
+## Why I made this
+
+When I was in middle school and high school, my focus was on getting good grades, passing the entrance exam, and studying abroad. I was not very involved in extracurricular activities, and I had zero experience with coding.
+
+After 12th grade, I got the opportunity to study in the US. I did well in my classes, but everyone around me seemed to know Python, C, C++, Java, JavaScript, HTML, and CSS. I knew none of them. I felt like I was already behind.
+
+So I tried to learn. My first computer science class was easy for me because of the foundation Ethiopian schooling gave me in math, reasoning, and problem solving. What it did not give me was a proper education in programming. We had one IT class a week, where we learned how to create folders. Honestly, I don't remember much else.
+
+That is when I understood that the gap was not about ability. It was about resources and access.
+
+So I made this learning tool. It is free and open source, and it is made for Ethiopians. Many people in Ethiopia do not have a laptop or a PC, so it also works on a phone.
+
+Segni
+
 ## Courses
 
 | Course | Lessons | Guided project | Runs on | Needs internet? |
@@ -70,7 +84,7 @@ You can follow each run under the repository's **Actions** tab.
 | File | What it does |
 |---|---|
 | `index.html` | Loads everything |
-| `styles.css` | All styling, including dark mode |
+| `styles.css` | All styling |
 | `i18n.js` | Interface text in each language |
 | `lessons/` | Course content, one file per course |
 | `app.js` | Screens, lesson player, progress, playground |
