@@ -11,7 +11,7 @@
   "devDependencies": {
     "sql.js": "1.13.0",
     "webr": "0.6.1",
-    "jsdom": "24.1.3"
+    "jsdom": "31.3.0"
   },
   "homepage": "https://ebascanvas.com/buna-code/",
   "repository": {
