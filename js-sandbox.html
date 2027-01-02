@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  Learners' JavaScript runs here, never in the app's own page. runner.js loads this file in a hidden
+  <iframe sandbox="allow-scripts">, and three walls surround the learner's code:
+    1. The sandbox gives it an origin of its own ("null"), so it can't reach anything saved by this website:
+       no IndexedDB, caches, cookies, local storage, or messages to other tabs.
+    2. The policy below blocks all network access and all outside scripts.
+    3. The code runs in a new worker each time, which is thrown away afterwards or when time runs out.
+  Don't add allow-same-origin to the iframe: that would remove wall 1.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:">
+<title>Buna Code JavaScript runner</title>
+</head>
+<body>
+<script>
+'use strict';
+// Opened any other way (say, straight from a link) this page would have the website's own origin. Then it does nothing.
+if (self.origin === 'null' && parent !== self) {
+  const workerSrc = `'use strict';
+const MAX = 200000; // characters of output kept
+const post = postMessage.bind(self);
+// Only the line at the end reports back. Without these, learners' code can't flood the page with messages and freeze it.
+for (let o = self; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) { delete o.postMessage; delete o.reportError; }
+const fmt = v => {
+  if (typeof v === 'string') return v;
+  if (v === undefined) return 'undefined';
+  if (typeof v === 'function') return String(v);
+  try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); }
+};
+onmessage = (e) => {
+  const { code, key } = e.data;
+  let out = '', lines = 0, full = false;
+  const log = (...a) => {
+    if (full) return;
+    let line = lines++ ? '\\n' : '';
+    for (let i = 0; i < a.length; i++) line += (i ? ' ' : '') + fmt(a[i]);
+    if (out.length + line.length > MAX) { line = line.slice(0, MAX - out.length) + '\\n… (output cut here)'; full = true; }
+    out += line;
+  };
+  console.log = console.info = console.warn = console.error = log;
+  let error = null;
+  try { (0, Function)(code)(); }
+  catch (err) { try { error = err && err.name ? err.name + ': ' + err.message : String(err); } catch (e2) { error = 'Error'; } }
+  post({ key, out, error });
+};`;
+  const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+  let stop = null;
+  addEventListener('message', e => {
+    if (e.source !== parent || !e.data || typeof e.data.code !== 'string') return;
+    if (stop) stop();
+    const { id, code, limit } = e.data, key = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const w = new Worker(url);
+    const end = msg => { clearTimeout(timer); w.terminate(); stop = null; parent.postMessage(Object.assign({ type: 'done', id }, msg), '*'); };
+    const timer = setTimeout(() => end({ timeout: true }), limit);
+    stop = () => { clearTimeout(timer); w.terminate(); stop = null; };
+    w.onmessage = m => { if (m.data && m.data.key === key) end({ out: String(m.data.out), error: m.data.error == null ? null : String(m.data.error) }); };
+    w.onerror = ev => { ev.preventDefault(); }; // errors from leftover timers; the run itself reports its own errors
+    w.postMessage({ code, key });
+  });
+  parent.postMessage({ type: 'ready' }, '*'); // only says "ready"; results go back after the app sends code
+}
+</script>
+</body>
+</html>

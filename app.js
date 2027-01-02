@@ -142,7 +142,36 @@ const SAMPLES = {
 /* ---------------- progress ---------------- */
 // drafts: lessons in progress, so learners can leave and come back. code: learners' passing code, per lesson.
 const fresh = () => ({ done: {}, xp: 0, streak: 0, lastDay: null, goal: 30, todayXp: 0, todayDate: today(), track: TRACKS[0].id, play: {}, playLang: 'python', ui: 'en', drafts: {}, code: {}, updatedAt: 0 });
-function load() { try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && p.done) return Object.assign(fresh(), p); } catch (e) {} return fresh(); }
+// Saved progress can come from someone else (a cloud save code they shared), so never trust its shape: numbers must be
+// numbers, text must be text, and anything unknown is dropped. Nothing in it can add HTML to the page.
+function clean(p) {
+  const f = fresh(), obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const num = (v, max = 1e7) => { const n = Math.floor(Number(v)); return n > 0 ? Math.min(n, max) : 0; };
+  const day = v => (/^\d{4}-\d\d-\d\d$/.test(v) ? String(v) : null);
+  const map = (o, fn) => Object.fromEntries(Object.entries(obj(o)).filter(([k]) => /^[\w-]{1,80}$/.test(k) && k !== '__proto__').map(([k, v]) => [k, fn(v)]).filter(([, v]) => v != null));
+  const text = v => (typeof v === 'string' ? v : null);
+  const ints = a => (Array.isArray(a) ? a.map(v => (v == null ? null : num(v))) : undefined);
+  const step = s => { // the state of one exercise
+    s = obj(s);
+    const foot = obj(s.foot), out = { phase: s.phase === 'next' ? 'next' : 'answer', sel: s.sel == null ? null : num(s.sel), tries: num(s.tries), ok: s.ok == null ? null : !!s.ok };
+    for (const k of ['tokens', 'lines']) if (Array.isArray(s[k])) out[k] = s[k].map(String);
+    for (const k of ['fill', 'order']) if (Array.isArray(s[k])) out[k] = ints(s[k]);
+    if (typeof s.code === 'string') out.code = s.code;
+    if (foot.kind) out.foot = { kind: foot.kind === 'good' ? 'good' : 'bad', n: num(foot.n) };
+    return out;
+  };
+  p = obj(p);
+  return {
+    done: map(p.done, v => (v ? true : null)), xp: num(p.xp), streak: num(p.streak, 1e5), lastDay: day(p.lastDay),
+    goal: [10, 30, 50].includes(p.goal) ? p.goal : f.goal, todayXp: num(p.todayXp), todayDate: day(p.todayDate) || f.todayDate,
+    track: TRACKS.some(t => t.id === p.track) ? p.track : f.track, play: map(p.play, text), playLang: PLAY_LANGS.includes(p.playLang) ? p.playLang : f.playLang,
+    ui: LANGS.some(l => l.id === p.ui) ? p.ui : f.ui, code: map(p.code, c => map(c, text)), updatedAt: num(p.updatedAt, Date.now() + 864e5),
+    drafts: map(p.drafts, d => (d = obj(d), !Array.isArray(d.queue) || !Array.isArray(d.hist) ? null
+      : { t: num(d.t, Date.now() + 864e5), n: num(d.n), queue: ints(d.queue), pos: num(d.pos), done: num(d.done), mistakes: num(d.mistakes),
+          hist: d.hist.map(h => ({ i: num(obj(h).i), st: step(obj(h).st) })), st: step(d.st), codeBy: map(d.codeBy, text) }))
+  };
+}
+function load() { try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && p.done) return clean(p); } catch (e) {} return fresh(); }
 function save(touch = true) {
   if (touch) P.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {}
@@ -508,7 +537,7 @@ function drawFoot(kind, html) {
     return;
   }
   f.className = 'lfoot' + (kind ? ' ' + kind : st.foot ? ' ' + st.foot.kind : '');
-  if (!html && st.foot) html = st.foot.html; // keep feedback when coming back from looking at an earlier step
+  if (!html && st.foot) html = footHtml(s, st); // keep feedback when coming back from looking at an earlier step
   const act = (st.phase === 'next' || s.type === 'learn') ? 'continue' : 'check';
   const key = s.type === 'code' ? 'Ctrl + Enter' : 'Enter';
   const n = s.type === 'choice' && st.phase === 'answer' ? s.options.length : 0;
@@ -516,7 +545,14 @@ function drawFoot(kind, html) {
   f.innerHTML = `<div class="in"><div class="fb" aria-live="polite">${html || `<span class="hint keys">${esc(S.keys(n, key, act))}</span>`}</div><div class="acts">${sol}<button class="btn" id="primary" data-act="primary">${esc(act === 'check' ? S.check : S.cont)}</button></div></div>`;
   refreshPrimary();
 }
-function feedback(kind, html) { L.st.foot = { kind, html }; drawFoot(kind, html); }
+// Feedback is rebuilt from the lesson each time. Saved progress only remembers whether it was good or bad (and which praise).
+function footHtml(s, st) {
+  const S = T(), why = s.why ? `<p>${tx(s.why)}</p>` : '';
+  if (st.foot.kind === 'good') return `<strong>${esc(S.praise[st.foot.n % S.praise.length])}</strong>${why}`;
+  const ans = s.type === 'fill' ? s.template.split('___').reduce((a, p, k) => a + s.answer[k - 1] + p) : s.type === 'order' ? s.lines.join('\n') : '';
+  return `<strong>${esc(S.notQuite)}</strong>${ans ? `<pre class="code sm">${esc(ans)}</pre>` : ''}${why}<p class="hint">${esc(S.comesBack)}</p>`;
+}
+function feedback(kind) { L.st.foot = { kind, n: Math.floor(Math.random() * 1000) }; drawFoot(kind); }
 
 function refreshPrimary() {
   const b = $('#primary'); if (!b || !L || L.view != null) return;
@@ -562,14 +598,12 @@ async function expected(s, i) {
 }
 
 async function check() {
-  const S = T(), i = curIdx(), s = stepAt(i), st = L.st; let ok = false, ans = '';
+  const S = T(), i = curIdx(), s = stepAt(i), st = L.st; let ok = false;
   if (s.type === 'choice') ok = st.sel === s.answer;
   else if (s.type === 'fill') {
     ok = st.fill.every((ti, k) => st.tokens[ti] === s.answer[k]);
-    ans = s.template.split('___').reduce((a, p, k) => a + s.answer[k - 1] + p);
   } else if (s.type === 'order') {
     ok = st.order.map(k => st.lines[k]).join('\n') === s.lines.join('\n');
-    ans = s.lines.join('\n');
   } else if (s.type === 'code' && WEB[langOf(s)]) {
     const r = await webCheck(s, $('.ed').value);
     if (view !== 'lesson' || !L || L.st !== st || L.view != null) return;
@@ -600,11 +634,10 @@ async function check() {
   }
   st.phase = 'next'; st.ok = ok;
   if (s.type === 'code') $('#stage').classList.add('locked'); else drawStage();
-  const why = s.why ? `<p>${tx(s.why)}</p>` : '';
-  if (ok) { L.done++; feedback('good', `<strong>${esc(S.praise[Math.floor(Math.random() * S.praise.length)])}</strong>${why}`); }
+  if (ok) { L.done++; feedback('good'); }
   else {
     L.mistakes++; L.queue.push(i);
-    feedback('bad', `<strong>${esc(S.notQuite)}</strong>${ans ? `<pre class="code sm">${esc(ans)}</pre>` : ''}${why}<p class="hint">${esc(S.comesBack)}</p>`);
+    feedback('bad');
   }
   const bar = $('.ltop .bar i'); if (bar) bar.style.width = (L.done / L.total * 100) + '%';
   const bb = $('[data-act="back"]'); if (bb) bb.disabled = !L.hist.length;
@@ -874,7 +907,7 @@ document.addEventListener('keydown', e => {
 
 // Cloud save: share the progress object with the sync module. Remote changes are merged in, then shown.
 Cloud.init(() => P, merged => {
-  P = Object.assign(fresh(), merged); save(false); applyLang();
+  P = clean(merged); save(false); applyLang();
   if (['landing', 'course', 'play', 'cloud', 'catalog'].includes(view)) rerender();
 });
 document.body.insertAdjacentHTML('afterbegin', PAINTS);

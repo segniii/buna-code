@@ -88,7 +88,8 @@ You can follow each run under the repository's **Actions** tab.
 | `i18n.js` | Interface text in each language |
 | `lessons/` | Course content, one file per course |
 | `app.js` | Screens, lesson player, progress, playground |
-| `runner.js` | Runs learner code safely and stops code that runs too long |
+| `runner.js` | Runs learner code and stops code that runs too long |
+| `js-sandbox.html` | The locked-down page where learners' JavaScript runs, cut off from the app, the site's saved data and the network |
 | `sql-format.js` | Formats SQL results as text tables |
 | `cloud.js`, `config.js` | Optional cloud save, and its two public settings |
 | `supabase/` | Database set-up for cloud save (`schema.sql`) and a step-by-step guide |

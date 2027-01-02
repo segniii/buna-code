@@ -1,6 +1,6 @@
 // Runs learner code without freezing the app, and stops code that runs too long.
 //   Python     -> Pyodide in a Web Worker (downloads about 10 MB the first time; pandas adds about 15 MB when a lesson imports it)
-//   JavaScript -> a plain Web Worker (works offline)
+//   JavaScript -> a worker inside a locked-down frame, see js-sandbox.html (works offline)
 //   SQL        -> SQLite via sql.js, bundled in vendor/ (works offline)
 //   R          -> webR, which runs its own worker (downloads about 30 MB the first time)
 //   Java       -> CheerpJ, a Java runtime for the browser ("Built with CheerpJ"), plus our helper jar in vendor/buna-java
@@ -11,6 +11,8 @@ window.Runner = (() => {
   const PY_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
   const R_URLS = ['https://cdn.jsdelivr.net/npm/webr@0.6.1/dist/', 'https://webr.r-wasm.org/v0.6.1/']; // tried in order
   const HERE = new URL('.', location.href).href;
+  const JS_SANDBOX = HERE + 'js-sandbox.html' + new URL(document.currentScript.src).search; // same ?v= as this file
+  const MAX_OUT = 200000; // characters of output shown, so a runaway program can't freeze the page
   const SQL_URL = HERE + 'vendor/sql.js/';
   const LIMIT = { python: 5000, javascript: 5000, sql: 5000, r: 10000 };
   const CJ_URL = 'https://cjrtnc.leaningtech.com/5.0/loader.js'; // CheerpJ 5, free for open-source projects with a "Built with CheerpJ" credit
@@ -19,8 +21,14 @@ window.Runner = (() => {
   const pySrc = `
 importScripts('${PY_URL}pyodide.js');
 let py;
+// Python can call the browser through "import js", so first take away what reaches data saved by this website.
+const lockDown = () => {
+  for (let o = self; o && o !== Object.prototype; o = Object.getPrototypeOf(o))
+    for (const k of ['indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'webkitRequestFileSystem', 'webkitRequestFileSystemSync', 'webkitResolveLocalFileSystemURL', 'webkitResolveLocalFileSystemSyncURL']) delete o[k];
+  delete WorkerNavigator.prototype.storage; delete WorkerNavigator.prototype.locks;
+};
 const ready = loadPyodide({ indexURL: '${PY_URL}' })
-  .then(p => { py = p; postMessage({ type: 'ready' }); })
+  .then(p => { lockDown(); py = p; postMessage({ type: 'ready' }); })
   .catch(e => postMessage({ type: 'fail', error: String(e && e.message || e) }));
 onmessage = async (e) => {
   await ready;
@@ -38,26 +46,6 @@ onmessage = async (e) => {
     postMessage({ type: 'done', id: e.data.id, out: out.join('\\n'), error: String(err && err.message || err) });
   } finally { g.destroy(); }
 };`;
-
-  const jsSrc = `
-const fmt = v => {
-  if (typeof v === 'string') return v;
-  if (v === undefined) return 'undefined';
-  if (typeof v === 'function') return String(v);
-  try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); }
-};
-onmessage = (e) => {
-  const out = [];
-  const log = (...a) => out.push(a.map(fmt).join(' '));
-  console.log = console.info = console.warn = console.error = log;
-  try {
-    new Function(e.data.code)();
-    postMessage({ type: 'done', id: e.data.id, out: out.join('\\n') });
-  } catch (err) {
-    postMessage({ type: 'done', id: e.data.id, out: out.join('\\n'), error: (err && err.name ? err.name + ': ' + err.message : String(err)) });
-  }
-};
-postMessage({ type: 'ready' });`;
 
   const sqlSrc = `
 importScripts('${SQL_URL}sql-wasm.js', '${HERE}sql-format.js');
@@ -78,7 +66,7 @@ onmessage = async (e) => {
   } finally { db.close(); }
 };`;
 
-  const SRC = { python: pySrc, javascript: jsSrc, sql: sqlSrc };
+  const SRC = { python: pySrc, sql: sqlSrc };
   const FAIL = {
     python: 'The Python engine could not load. It downloads once per session, so check your internet connection.',
     r: 'The R engine could not load. It downloads once per session, so check your internet connection.',
@@ -99,7 +87,7 @@ onmessage = async (e) => {
     return (i >= 0 ? lines.slice(i) : lines.slice(-1)).map(l => l.replace('File "<exec>"', 'Your code')).join('\n');
   }
 
-  /* ---- worker-based engines: Python, JavaScript, SQL ---- */
+  /* ---- worker-based engines: Python, SQL ---- */
   function makeWorker(lang) {
     const st = { w: null, state: 'loading', waiters: [], pending: null };
     W[lang] = st;
@@ -142,6 +130,46 @@ onmessage = async (e) => {
       st.pending = { id, resolve, timer: null, start };
       st.w.postMessage({ id, code, setup: setup || '' });
       if (lang !== 'python') start();
+    });
+  }
+
+  /* ---- JavaScript, in the locked-down frame (js-sandbox.html) ---- */
+  function makeJS() {
+    const st = { state: 'loading', pending: null };
+    W.javascript = st;
+    const f = st.frame = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts'); // never add allow-same-origin here
+    f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.className = 'hiddenframe';
+    st.ready = new Promise(resolve => {
+      const settle = s => { if (st.state === 'loading') { clearTimeout(timer); st.state = s; status('javascript'); resolve(); } };
+      const timer = setTimeout(() => settle('failed'), 15000);
+      st.listen = e => {
+        if (e.source !== f.contentWindow || !e.data) return; // only trust our own frame
+        const m = e.data;
+        if (m.type === 'ready') settle('ready');
+        else if (m.type === 'done' && st.pending && st.pending.id === m.id) st.pending.finish(m);
+      };
+    });
+    addEventListener('message', st.listen);
+    f.src = JS_SANDBOX;
+    document.body.appendChild(f);
+    return st;
+  }
+  function dropJS(st) { removeEventListener('message', st.listen); st.frame.remove(); if (W.javascript === st) delete W.javascript; }
+  async function runJS(code) {
+    const st = W.javascript || makeJS();
+    await st.ready;
+    if (st.state === 'failed') { dropJS(st); return { out: '', error: FAIL.javascript }; }
+    if (st.pending) return { out: '', error: 'Still running the previous code…' };
+    return new Promise(resolve => {
+      const id = ++seq, limit = LIMIT.javascript;
+      const finish = m => {
+        clearTimeout(backup); st.pending = null;
+        resolve(m.timeout ? { out: '', error: `Stopped after ${limit / 1000} seconds. Is there a loop that never ends?` } : { out: m.out, error: m.error || null });
+      };
+      const backup = setTimeout(() => { dropJS(st); finish({ timeout: true }); }, limit + 2000); // the frame stops code itself; this is in case it can't
+      st.pending = { id, finish };
+      st.frame.contentWindow.postMessage({ id, code: String(code), limit }, '*'); // '*' because a sandboxed frame has no address of its own
     });
   }
 
@@ -242,8 +270,12 @@ onmessage = async (e) => {
     } finally { st.busy = false; }
   }
 
-  api.warm = lang => { if (!W[lang]) lang === 'r' ? makeR() : lang === 'java' ? makeJava() : WEBLANG[lang] ? null : makeWorker(lang); };
+  const clip = v => { const s = v == null ? '' : String(v); return s.length > MAX_OUT + 100 ? s.slice(0, MAX_OUT) + '\n… (output cut here)' : s; };
+  api.warm = lang => { if (!W[lang]) lang === 'javascript' ? makeJS() : lang === 'r' ? makeR() : lang === 'java' ? makeJava() : WEBLANG[lang] ? null : makeWorker(lang); };
   api.state = lang => (W[lang] ? W[lang].state : 'idle');
-  api.run = (lang, code, setup) => lang === 'r' ? runR(code) : lang === 'java' ? runJava(code) : runWorker(lang, code, setup);
+  api.run = async (lang, code, setup) => {
+    const r = await (lang === 'javascript' ? runJS(code) : lang === 'r' ? runR(code) : lang === 'java' ? runJava(code) : runWorker(lang, code, setup));
+    return { out: clip(r.out), error: r.error ? clip(r.error) : null };
+  };
   return api;
 })();
